@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.glb binary
+*.ttf binary
+*.jpg binary
+"Marine Drive.html" -text -diff linguist-generated=true

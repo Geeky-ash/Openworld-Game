@@ -1,0 +1,6 @@
+node_modules/
+build/
+checks/
+__pycache__/
+*.zip
+*.lnk

@@ -1,0 +1,20 @@
+{
+  "name": "marine-drive",
+  "version": "1.0.0",
+  "description": "Marine Drive - offline 3D open-world driving game",
+  "scripts": {
+    "test": "node tools/test.cjs && node tools/sim.cjs && node tools/stadium.cjs",
+    "build": "node tools/build.cjs"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "three": "^0.180.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
