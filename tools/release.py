@@ -5,6 +5,8 @@ from pathlib import Path
 contents = [
     "Marine Drive.html", "README.md", "CREDITS.md",
     "assets/map.json", "assets/three-LICENSE.txt", "assets/barlow-OFL.txt",
+    "docs/download.svg",
+    *(path.as_posix() for path in sorted(Path("docs/screenshots").glob("*.jpg"))),
 ]
 target = Path("Marine Drive - Offline.zip")
 with ZipFile(target, "w", compression=ZIP_DEFLATED, compresslevel=5) as package:
