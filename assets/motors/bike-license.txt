@@ -1,0 +1,11 @@
+Model Information:
+* title:	Harley Davidson Sportster 1200 Custom  3D
+* source:	https://sketchfab.com/3d-models/harley-davidson-sportster-1200-custom-3d-b36bf3448c5241938021778ea0f313d1
+* author:	PolyNeast (https://sketchfab.com/polyNeast)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Harley Davidson Sportster 1200 Custom  3D" (https://sketchfab.com/3d-models/harley-davidson-sportster-1200-custom-3d-b36bf3448c5241938021778ea0f313d1) by PolyNeast (https://sketchfab.com/polyNeast) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -1,0 +1,11 @@
+Model Information:
+* title:	1967 Chevrolet Corvette Sting Ray 427
+* source:	https://sketchfab.com/3d-models/1967-chevrolet-corvette-sting-ray-427-e714490b01094f2e99b84ef37b2061e9
+* author:	OUTPISTON (https://sketchfab.com/outpiston)
+
+Model License:
+* license type:	CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+* requirements:	Author must be credited. No commercial use. Modified versions must have the same license.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "1967 Chevrolet Corvette Sting Ray 427" (https://sketchfab.com/3d-models/1967-chevrolet-corvette-sting-ray-427-e714490b01094f2e99b84ef37b2061e9) by OUTPISTON (https://sketchfab.com/outpiston) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)

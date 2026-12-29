@@ -1,4 +1,6 @@
-# ![Marine Drive · Mumbai, India. A red Coast GT on the waterfront.](docs/screenshots/marine-drive.jpg)
+<h1 align="center">Marine Drive</h1>
+
+[![Leonard driving a turquoise 1960 Corvette C1 beside the Arabian Sea at sunset](docs/screenshots/corvette-at-sunset.jpg)](docs/screenshots/corvette-at-sunset.jpg)
 
 <p align="center">
   <strong>Race from Nariman Point to Girgaon Chowpatty, or park by the sea and explore on foot.</strong><br>
@@ -16,21 +18,73 @@
 
 <p align="center">
   <a href="#screenshots">Screenshots</a> &nbsp; · &nbsp;
+  <a href="#my-garage">My Garage</a> &nbsp; · &nbsp;
   <a href="#free-roam">Free roam</a> &nbsp; · &nbsp;
   <a href="#race-series">Race series</a> &nbsp; · &nbsp;
   <a href="#controls">Controls</a> &nbsp; · &nbsp;
   <a href="#development">Development</a>
 </p>
 
+> **Development preview** · The gallery shows the next build, which adds Leonard, four drivable Corvettes, My Garage, street animals and new equipment. The GitHub download contains the original game.
+
 ## Screenshots
 
-| [![A red Coast GT at 223 km/h on the seafront road in daylight](docs/screenshots/art-deco-sprint.jpg)](docs/screenshots/art-deco-sprint.jpg) | [![Three cars racing past the streetlights at Nariman Point after dark](docs/screenshots/queens-necklace.jpg)](docs/screenshots/queens-necklace.jpg) |
+| [![Leonard seated in the turquoise convertible with both hands on the wheel](docs/screenshots/leonard-at-the-wheel.jpg)](docs/screenshots/leonard-at-the-wheel.jpg) | [![Chase camera showing Leonard in the left seat beside the Arabian Sea](docs/screenshots/c1-chase-camera.jpg)](docs/screenshots/c1-chase-camera.jpg) |
 | --- | --- |
-| **Art Deco Sprint** · Chasing the first gate | **Queen’s Necklace** · Taking the lead after dark |
-| [![The player walking beside Meera on the palm-lined promenade at sunset](docs/screenshots/promenade.jpg)](docs/screenshots/promenade.jpg) | [![The player on the grass facing the cricket pitch and blue stands at Wankhede](docs/screenshots/wankhede.jpg)](docs/screenshots/wankhede.jpg) |
-| **Promenade** · Meeting Meera by the sea | **Wankhede Stadium** · Walking onto the pitch |
-| [![The city map showing seven destinations along the bay and both stadium entrances](docs/screenshots/city-map.jpg)](docs/screenshots/city-map.jpg) | [![The garage showing the Coast GT, six paint choices and engine upgrades](docs/screenshots/garage.jpg)](docs/screenshots/garage.jpg) |
-| **City map** · Seven stops along the coast | **Garage** · The Coast GT in Vermilion |
+| **1960 Corvette C1** · Behind the wheel with Leonard | **Wankhede** · Looking down the promenade |
+| [![Three racers under the streetlights at Nariman Point](docs/screenshots/nariman-at-night.jpg)](docs/screenshots/nariman-at-night.jpg) | [![Leonard facing the wickets and blue stands at Wankhede Stadium](docs/screenshots/wankhede-pitch.jpg)](docs/screenshots/wankhede-pitch.jpg) |
+| **Queen’s Necklace** · Racing to the first gate | **Wankhede Stadium** · On the pitch |
+
+[Browse all seven original screenshots on GitHub](https://github.com/Geeky-ash/Openworld-Game/tree/main/docs/screenshots/archive) · [Vehicle and character credits](CREDITS.md)
+
+## My Garage
+
+**In the preview build**, open Free Roam and press **M → My Garage**. The teal **P** marks the lot across the road from the Wankhede starting point.
+
+| [![City map showing the My Garage stop near Wankhede](docs/screenshots/garage-map.jpg)](docs/screenshots/garage-map.jpg) | [![Leonard facing six marked parking spaces at My Garage](docs/screenshots/garage-bays.jpg)](docs/screenshots/garage-bays.jpg) |
+| --- | --- |
+| **City map** · Choose My Garage | **The parking lot** · Pick a Corvette |
+
+Walk up to a Corvette and press **E** to get in. For the convertible pictured above, choose **bay 02**. Leonard sits behind the wheel and moves his hands as you steer. Use **WASD** to drive, **Space** to brake and **E** to get out. Turn left out of the bay to reach the driveway. Press **N** for night driving with headlights.
+
+Open **G → My Garage → Return to assigned space** and select a Corvette to send it home. Returning the car you are driving leaves you on foot.
+
+| [![Red Sting Ray 427 passing the waterfront buildings](docs/screenshots/sting-ray-427.jpg)](docs/screenshots/sting-ray-427.jpg) | [![Green number 64 Sting Ray parked next to the turquoise C1](docs/screenshots/sting-ray-64.jpg)](docs/screenshots/sting-ray-64.jpg) |
+| --- | --- |
+| **01** · 1967 Sting Ray 427 | **02 and 03** · 1960 C1 and 1964 Sting Ray |
+| [![Yellow Corvette Stingray by the sea at sunset](docs/screenshots/stingray.jpg)](docs/screenshots/stingray.jpg) | [![Harley-Davidson Sportster and yellow Canyon taxi in their marked spaces](docs/screenshots/sportster-and-taxi.jpg)](docs/screenshots/sportster-and-taxi.jpg) |
+| **04** · Corvette Stingray | **05 and 06** · Canyon taxi and Sportster |
+
+All four Corvettes are drivable. The Canyon ’75 Taxi also appears in traffic. The Harley-Davidson Sportster 1200 Custom is on display in bay 06.
+
+The covered cars remain parked scenery. Open **Credits** on the main menu and expand any vehicle to read its original licence. The three vintage Corvettes carry noncommercial, share-alike terms. [Read the vehicle credits](CREDITS.md#my-garage-and-taxi-traffic).
+
+## Leonard · Movement practice
+
+| [![Leonard with the scoped bolt-action rifle on Marine Drive](docs/screenshots/rifle.jpg)](docs/screenshots/rifle.jpg) | [![Leonard prone on Marine Drive](docs/screenshots/prone.jpg)](docs/screenshots/prone.jpg) |
+| **Leonard** · Bolt-action rifle | **Prone** · A lower viewpoint |
+
+In the preview, select **Movement practice** on Marine Drive’s main menu to test Leonard on a plain floor with one low platform. In **Free Roam**, stop the car and press **F** to use the same character. Click the scene for mouse look. Press **Esc** to release the pointer.
+
+| Input | Action |
+| --- | --- |
+| No input | Breathing Idle |
+| W, A, S, D | Walk facing the direction of travel. S turns Leonard around. |
+| Shift + W, A or D | Run. Turn sharply right to trigger Running Right Turn. |
+| Shift + S | Run backward while facing forward. |
+| H | Toggle Injured Run on foot. |
+| C | Toggle crouch. Hold Shift while moving to use Crouched Run. |
+| Space | Jump, or perform Big Jump while running. |
+| B in practice | Start on the 0.8 m platform. Walk off to trigger Jumping Down. |
+| R in practice | Reset Leonard on the floor. Use the scroll wheel to zoom. |
+
+## Life on the promenade
+
+| [![Shiba Inu at the roadside](docs/screenshots/dog.jpg)](docs/screenshots/dog.jpg) | [![A tabby walking beside the sea wall](docs/screenshots/cat.jpg)](docs/screenshots/cat.jpg) |
+| --- | --- |
+| **Shiba Inu** · By the kerb | **Tabby** · On the sea walk |
+
+In the preview, the waterfront has twelve pedestrians. Up to four nearby people use full detail, while the rest use simplified animated meshes. Two cats and two dogs roam the promenade. They move away from approaching cars and run when they hear gunfire. Look across the road for covered cars, jacarandas and shrubs, and along the sea wall for potted plants and mossy rocks.
 
 ## Free roam
 
@@ -72,6 +126,10 @@ Equip the pistol with <kbd>1</kbd> or the SMG with <kbd>2</kbd>. Hold the right 
 
 Firing in the street or hitting pedestrians triggers a police pursuit. Put distance between you and the police to lose the alert. Traffic collisions cost health. Getting caught or wrecking your car costs up to ₹500 in game cash.
 
+**Preview build** · Press **V** to change the camera on foot. Equip the five-round bolt-action rifle with **3** and click once per shot. Use **C** to crouch and hold **Shift** to crouch-run. Press **Z** to lie prone, then press it again to rise to a crouch.
+
+Police arrive after 30, 20, 15, 10 or 6 seconds for one through five stars. Up to three patrol cars head for your last reported location. Move away from the incident and stay out of sight to lose one star every 12 seconds.
+
 </details>
 
 <details>
@@ -97,6 +155,19 @@ npm test
 The build bundles the [Three.js and Web Audio code](https://github.com/Geeky-ash/Openworld-Game/tree/main/src) with the [models, textures, fonts and map](https://github.com/Geeky-ash/Openworld-Game/tree/main/assets) in a standalone HTML file. The [Playwright checks](https://github.com/Geeky-ash/Openworld-Game/tree/main/tools) use desktop Chrome with a temporary profile to test menus, racing, saved progress and all eight stadium gates.
 
 To package the game with this guide, its screenshots and the asset credits, run `python tools/release.py` with Python 3.
+
+<details>
+<summary><strong>Preview build · Asset preparation</strong></summary>
+
+These conversion scripts belong to the development build.
+
+The optimised vehicle copies live under `assets/motors/`. To regenerate them from the six original ZIPs in Downloads, run `node tools/vehicles.mjs c67 c60 c64 sting taxi bike`. Set `MODEL_DIR` for an alternate archive directory. The importer reads each ZIP without changing it.
+
+The local Leonard build uses `assets/leonard.glb`. To regenerate it with Node.js and FFmpeg, place the 19 original Mixamo FBXs under `public/models/character/` and run `npm run character` after installing dependencies. The source FBXs and standalone character export stay local. Playing the HTML requires neither.
+
+The development build includes optimised scenery and equipment in `assets`. To repeat their conversion with the original Poly Haven archives in Downloads, run `node tools/import-models.mjs bolt_action_rifle_7_62 service_pistol covered_car rock_moss_set_01 jacaranda_tree potted_plant_04 tree_small_02 searsia_lucida`. Set `MODEL_DIR` for a different source directory.
+
+</details>
 
 **About the map** · Street geometry and many building footprints come from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The skyline, façades, road widths and stadiums are artistic interpretations. The playable district includes the promenade, beach, nearby streets, stadium tunnels and cricket fields. The grandstands and other building interiors are outside the playable area.
 
