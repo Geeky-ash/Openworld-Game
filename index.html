@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#0a0922" />
+  <title>Midnight Rush • Marine Drive</title>
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <canvas id="view" aria-label="Midnight Rush, a three-lane night drive along Mumbai's waterfront"></canvas>
+    <header>
+      <div class="brand"><i></i> MARINE DRIVE</div>
+      <div class="tools">
+        <button id="audio" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14" /></svg>
+        </button>
+        <button id="help" aria-label="How to play">?</button
+        ><button id="pause" hidden aria-label="Pause">Ⅱ</button>
+      </div>
+    </header>
+    <main id="menu">
+      <div class="eyebrow"><b></b> MUMBAI &nbsp; / &nbsp; 00:00 IST</div>
+      <h1 id="title">MIDNIGHT<br /><em>RUSH</em></h1>
+      <div id="summary">Light up the Queen’s Necklace.<br />Six districts. One 90-second run.</div>
+      <div class="row">
+        <button id="start">START RUN <span>❯❯</span></button><button id="guide">How to play</button>
+      </div>
+      <div id="best"></div>
+    </main>
+    <footer>
+      <span>ARCADE &nbsp; / &nbsp; 01</span><span>← &nbsp; → &nbsp; STEER &nbsp; &nbsp; ↓ &nbsp; BRAKE</span>
+    </footer>
+    <div id="hud" hidden>
+      <div id="cluster">
+        <div id="district"></div>
+        <div id="steps"></div>
+        <div id="bank"></div>
+      </div>
+      <div id="time"></div>
+      <div id="scorebox">SCORE<strong id="score"></strong><span id="speed"></span></div>
+      <div id="notice" role="status"></div>
+      <div id="touch">
+        <button id="left" aria-label="Steer left">◀</button><button id="brake">BRAKE</button
+        ><button id="right" aria-label="Steer right">▶</button>
+      </div>
+    </div>
+    <dialog id="panel">
+      <div class="eyebrow">MARINE DRIVE &nbsp; / &nbsp; FIELD GUIDE</div>
+      <h2 id="heading">HOW TO PLAY</h2>
+      <div id="rules">
+        <p>
+          <strong>01 &nbsp; CHARGE</strong>Collect two cyan diamonds on the road. Extra diamonds earn points.
+        </p>
+        <p>
+          <strong>02 &nbsp; DELIVER</strong>Drive through the glowing arch with both charges to light a
+          district. Missed it? Keep your charge and try the next arch.
+        </p>
+        <p>
+          <strong>03 &nbsp; RUSH</strong>Light all six districts in 90 seconds. Pass close to traffic for a
+          boost. Collisions cost one charge, speed and your streak.
+        </p>
+        <p>
+          Auto-accelerate • Tap ← → or A / D to switch lanes • Hold ↓ or S to brake • P or Esc to pause. On
+          touchscreens use the road controls.
+        </p>
+        <small
+          >Modern desktop or mobile browser • Landscape recommended<br />Original canvas art and synthesized
+          effects • <a href="barlow-OFL.txt" target="_blank" rel="noopener">Barlow font licence</a></small
+        >
+      </div>
+      <button id="close">BACK</button><button id="quit">End run</button>
+    </dialog>
+    <script src="art.js"></script>
+    <script src="road.js"></script>
+    <script src="rush.js"></script>
+  </body>
+</html>

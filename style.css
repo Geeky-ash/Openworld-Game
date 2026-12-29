@@ -1,0 +1,459 @@
+@font-face {
+  font-family: F;
+  src: url(font5.ttf);
+}
+@font-face {
+  font-family: B;
+  src: url(font2.ttf);
+}
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: #09091d;
+  color: #fff5dc;
+  font:
+    clamp(15px, 1.35vw, 22px) B,
+    Arial,
+    sans-serif;
+  overflow: hidden;
+  touch-action: none;
+  --hot: #ff4f62;
+  --ice: #69fff8;
+  --pad: 5vw;
+}
+canvas,
+#hud,
+body:before {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+body:before {
+  content: '';
+  z-index: 1;
+  background:
+    linear-gradient(90deg, #08081ff5, #100a2dbb 26%, transparent 67%),
+    linear-gradient(0deg, #08061f99, transparent 24%);
+  pointer-events: none;
+}
+.racing:before,
+.racing footer,
+.racing .brand {
+  display: none;
+}
+header,
+footer {
+  display: flex;
+  position: fixed;
+  z-index: 3;
+  left: var(--pad);
+  right: var(--pad);
+  align-items: center;
+  justify-content: space-between;
+  top: 5vh;
+  pointer-events: none;
+}
+header > * {
+  pointer-events: auto;
+}
+.brand {
+  font: 1.27em F;
+  letter-spacing: 0.1em;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.brand i {
+  width: 32px;
+  height: 21px;
+  transform: skewX(-25deg);
+  background: repeating-linear-gradient(90deg, var(--hot) 0 7px, transparent 7px 11px);
+}
+.tools,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+button {
+  background: none;
+  color: inherit;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tools button,
+#touch button {
+  border: 1px solid #fff6;
+  border-radius: 50%;
+  width: 45px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  background: #0b0a25aa;
+  font-size: 20px;
+}
+button:hover,
+button:focus-visible,
+a {
+  color: var(--ice);
+}
+svg {
+  width: 23px;
+  height: 23px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+.muted svg {
+  opacity: 0.45;
+}
+.muted:after {
+  content: '';
+  position: absolute;
+  width: 27px;
+  height: 2px;
+  transform: rotate(-45deg);
+  background: var(--hot);
+}
+main {
+  position: fixed;
+  z-index: 2;
+  top: 49%;
+  transform: translateY(-46%);
+  left: calc(var(--pad) + 1vw);
+}
+.eyebrow,
+footer,
+#best,
+#district,
+#bank,
+#scorebox {
+  font-size: 0.78em;
+  letter-spacing: 0.15em;
+}
+.eyebrow {
+  color: var(--ice);
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+}
+.eyebrow b {
+  background: var(--ice);
+  width: 2.6em;
+  height: 2px;
+}
+h1,
+h2 {
+  font:
+    clamp(58px, min(11.8vw, 18vh), 190px)/0.8 F,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.04em;
+  margin: 0.18em 0 0.22em -0.028em;
+  text-shadow: 0 0.04em #481445;
+}
+em {
+  font: inherit;
+  font-size: 1.31em;
+  color: var(--hot);
+  text-shadow:
+    0 0.035em #951745,
+    0 0.066em #461449;
+}
+#summary {
+  line-height: 1.4;
+  font-size: 1.15em;
+  color: #eee7ff;
+}
+.row {
+  margin-top: 3.6vh;
+  gap: 1.7em;
+}
+#start,
+#close {
+  background: var(--ice);
+  color: #0b0b29;
+  font: 1.28em F;
+  letter-spacing: 0.035em;
+  padding: 0.75em 1.48em;
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+}
+#start:hover,
+#close:hover {
+  background: #fff6ce;
+}
+#start span {
+  font: 0.72em B;
+  letter-spacing: -0.08em;
+  margin-left: 1.4em;
+}
+#guide,
+#quit {
+  border-bottom: 1px solid #ffffff80;
+  padding: 0.3em 0;
+}
+#best {
+  margin-top: 1em;
+  color: #ffce76;
+}
+footer {
+  top: auto;
+  bottom: 4.5vh;
+  color: #eee3ffb0;
+}
+dialog {
+  width: min(92vw, 520px);
+  max-height: 92dvh;
+  overflow: auto;
+  background: #120f30;
+  color: #f8f1ff;
+  border: 1px solid #58518a;
+  padding: clamp(18px, 4vh, 40px);
+  font-size: 16px;
+  touch-action: pan-y;
+}
+dialog::backdrop {
+  background: #03041ed9;
+}
+h2 {
+  font-size: 46px;
+  margin: 0.55em 0;
+}
+p {
+  line-height: 1.38;
+}
+strong {
+  display: block;
+  color: var(--ice);
+}
+small {
+  color: #bcb8d9;
+}
+#close {
+  margin-top: 1em;
+}
+#quit {
+  margin-left: 2em;
+}
+#hud {
+  background: linear-gradient(#060621ed, transparent 24%);
+  text-shadow: 0 2px 5px #09071e;
+  pointer-events: none;
+}
+.racing header {
+  top: 3vh;
+  right: 3vw;
+  left: auto;
+}
+#cluster,
+#scorebox,
+#time,
+#notice {
+  position: absolute;
+  top: 3.5vh;
+  left: 3vw;
+}
+#steps {
+  display: flex;
+  gap: 4px;
+  transform: skew(-15deg);
+  margin: 0.6em 0;
+}
+#steps i {
+  width: clamp(16px, 2.7vw, 48px);
+  height: 8px;
+  background: #ffffff40;
+}
+#steps .on {
+  background: #ffd268;
+  box-shadow: 0 0 10px #ff9139;
+}
+#time,
+#notice {
+  left: 50%;
+  transform: translateX(-50%);
+  font: clamp(30px, 5.5vh, 72px)/1 F;
+}
+#bank {
+  color: var(--ice);
+}
+#notice {
+  top: 18%;
+  white-space: nowrap;
+  font-size: clamp(18px, 3.9vh, 40px);
+  text-shadow:
+    0 2px 6px #060119,
+    0 1px 15px #060119;
+}
+#scorebox {
+  left: auto;
+  right: 4vw;
+  top: auto;
+  bottom: 6vh;
+  text-align: right;
+}
+#score {
+  font: 3em F;
+  letter-spacing: 0;
+}
+#touch {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #touch {
+    position: absolute;
+    display: flex;
+    justify-content: space-between;
+    bottom: 4vh;
+    left: 4vw;
+    right: 4vw;
+    pointer-events: auto;
+  }
+  #touch button {
+    width: clamp(62px, 10vw, 90px);
+    height: 58px;
+    border-radius: 14px;
+    touch-action: none;
+    font-size: 16px;
+  }
+  #touch button:active {
+    background: #305975;
+  }
+  #scorebox {
+    bottom: calc(4vh + 65px);
+  }
+  footer span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  body {
+    font-size: 14px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .tools button {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  main {
+    top: 15%;
+    transform: none;
+  }
+  h1 {
+    font-size: min(18.2vw, 11vh);
+  }
+  .row {
+    gap: 1em;
+    margin-top: 1.6vh;
+  }
+  #start {
+    font-size: 16px;
+  }
+  #summary {
+    font-size: 15px;
+  }
+  body:before {
+    background: linear-gradient(#070720dc, #120d3680 42%, transparent 66%, #07061f88);
+  }
+  .racing #help {
+    display: none;
+  }
+  #district,
+  #bank {
+    font-size: 10px;
+    letter-spacing: 0.05em;
+  }
+  #notice {
+    top: 16%;
+    font-size: 17px;
+  }
+}
+@media (max-height: 540px) {
+  body {
+    font-size: 13px;
+  }
+  header {
+    top: 3vh;
+  }
+  .tools button {
+    width: 34px;
+    height: 34px;
+  }
+  main {
+    top: 49%;
+    transform: translateY(-45%);
+  }
+  h1 {
+    font-size: 15vh;
+  }
+  footer {
+    display: none;
+  }
+  #best {
+    margin-top: 0.4em;
+  }
+  .row {
+    margin-top: 2vh;
+  }
+  #start {
+    font-size: 16px;
+    padding: 0.55em 1.4em;
+  }
+  #notice {
+    top: 21%;
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #scorebox {
+    top: 11vh;
+    right: 4vw;
+    bottom: auto;
+    font-size: 10px;
+  }
+  #score {
+    font-size: 2.1em;
+  }
+  #touch {
+    bottom: 2vh;
+  }
+}
+@media (max-height: 540px) and (pointer: coarse) {
+  #scorebox {
+    top: 16vh;
+  }
+  #touch button {
+    height: 46px;
+  }
+}
+@media (max-width: 650px) and (min-height: 541px) {
+  main {
+    top: 12%;
+  }
+  #best {
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  #bank {
+    max-width: 110px;
+  }
+  #time {
+    font-size: 30px;
+  }
+}
