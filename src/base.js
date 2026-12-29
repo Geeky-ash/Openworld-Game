@@ -102,6 +102,15 @@ const chunks = new Map(),
   cube = new T.BoxGeometry(),
   rod = new T.CylinderGeometry(1, 1, 1, 8),
   plain = std(0xffffff)
+// Retain instance slots only for roadside objects with collision shapes.
+let prop = null
+export function beginProp(kind) {
+  prop = { kind, parts: [] }
+  return prop
+}
+export function endProp() {
+  prop = null
+}
 export function stamp(geo, mat, p, scale, color = 0xffffff, rotation = 0, far = 280, cast = true) {
   const x = floor(p.x / 90),
     z = floor(p.z / 90),
@@ -116,6 +125,11 @@ export function stamp(geo, mat, p, scale, color = 0xffffff, rotation = 0, far = 
   if (typeof rotation === 'number') scratch.rotation.set(0, -rotation, 0)
   else scratch.quaternion.copy(rotation)
   scratch.updateMatrix()
+  if (prop) {
+    const part = { index: c.m.length }
+    prop.parts.push(part)
+    ;(c.parts ??= []).push(part)
+  }
   c.m.push(scratch.matrix.clone())
   c.t.push(new T.Color(color))
 }
@@ -143,6 +157,7 @@ export function flush() {
       o.setMatrixAt(i, m)
       o.setColorAt(i, c.t[i])
     })
+    for (const part of c.parts || []) part.batch = o
     o.castShadow = c.cast
     o.receiveShadow = true
     o.computeBoundingSphere()
@@ -204,12 +219,14 @@ export class Surface {
   }
 }
 export const walls = []
-export function barrier(x, z, r) {
-  walls.push({ x, z, r })
+export function barrier(x, z, r, object = prop) {
+  walls.push({ x, z, r, object })
+  endProp()
 }
 export function collide(v, r, near) {
   let hit = false
   for (let b of near) {
+    if (b.object?.down) continue
     let x = v.x - b.x,
       z = v.z - b.z
     if (abs(x) > r + b.r || abs(z) > r + b.r) continue
@@ -226,7 +243,7 @@ export function collide(v, r, near) {
         if (l < r && l > 0) {
           v.x += x * (r / l - 1)
           v.z += z * (r / l - 1)
-          hit = true
+          hit = b
         }
       }
     } else {
@@ -234,7 +251,7 @@ export function collide(v, r, near) {
       if (l < r + b.r && l > 0) {
         v.x += x * ((r + b.r) / l - 1)
         v.z += z * ((r + b.r) / l - 1)
-        hit = true
+        hit = b
       }
     }
   }

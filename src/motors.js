@@ -276,7 +276,7 @@ export function contact(g, p, r) {
     if (length < width + r) {
       if (length < 0.001) delta.copy(right(-o.rotation.y))
       p.addScaledVector(delta.normalize(), width + r - length)
-      hit = true
+      hit = o
     }
   }
   return hit

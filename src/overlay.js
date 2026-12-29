@@ -598,7 +598,14 @@ export function hud() {
           String(speed).padStart(3, '0') +
           '</strong> KM/H</div><div class="nitro"><i style="width:' +
           g.boost +
-          '%"></i></div><small>NITRO</small>'
+          '%"></i></div><small>NITRO</small>' +
+          (g.auto.userData.damage
+            ? '<div class="condition">CONDITION &nbsp; ' +
+              (100 - g.auto.userData.damage) +
+              '%' +
+              (speed < 2 && !r ? ' &nbsp; ' + key('R') + ' Repair' : '') +
+              '</div>'
+            : '')
       : aim
         ? '<h3>' +
           ['', 'Pistol', 'SMG', 'Bolt action'][g.weapon] +

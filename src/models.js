@@ -21,6 +21,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import player from '../assets/leonard.glb'
+import { fallRig } from './falls'
 import { leonard, refreshSkin } from './leonard'
 import ped0 from '../build/people/man-in-polo-shirt.glb'
 import ped1 from '../build/people/woman-in-summer-dress.glb'
@@ -401,12 +402,13 @@ export function person(id) {
     }
   }
   let elapsed = 0
-  function animate(dt, speed, full) {
+  const poseFall = fallRig(a)
+  function animate(dt, speed, full, fall) {
     const changed = full !== near.visible
     far.visible = !(near.visible = full)
     for (const obj of accessories) obj.visible = full
     elapsed += dt
-    if (!full && !changed && elapsed < 1 / 12) return
+    if (!full && !fall && !changed && elapsed < 1 / 12) return
     dt = elapsed
     elapsed = 0
     const moving = abs(speed) > 0.1,
@@ -416,7 +418,9 @@ export function person(id) {
     actions.run.weight = moving ? run : 0
     actions.walk.timeScale = moving ? clamp(abs(speed) / 1.72, 0.58, 1.55) : 0
     actions.run.timeScale = clamp(abs(speed) / 4.85, 0.84, 1.45)
+    poseFall(null)
     mixer.update(dt)
+    poseFall(fall)
   }
-  return { root, animate }
+  return { root, animate, poseFall }
 }

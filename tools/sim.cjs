@@ -33,6 +33,43 @@ const { chromium } = require('playwright'),
       }
       let all = { gpu },
         dt = 1 / 60
+      action('free')
+      const traffic = g.traffic
+      const sampleImpact = (speed, other, side = false) => {
+        const start = route(1584, -6.45, 0.018)
+        g.auto.position.copy(start)
+        g.angle = g.yaw = start.h
+        g.nearCenter = start.clone()
+        g.near = []
+        g.speed = speed
+        g.traffic = []
+        if (other === null) {
+          const center = start.clone().set(side ? 1.47 : 0, 0, -1.18 - speed * dt - (side ? 0 : 1.47))
+          center.applyAxisAngle(start.clone().set(0, 1, 0), -start.h).add(start)
+          g.near.push({ x: center.x, z: center.z, r: 0.5 })
+        } else {
+          g.traffic = [{ ...traffic[0], s: 1586, d: -6.45, v: other, cool: 0, pause: 0 }]
+        }
+        frame(dt)
+        if (g.damage > 0 || g.shake > 0) throw Error('Vehicle impact triggered screen effects')
+        return g.health
+      }
+      const light = [
+        sampleImpact(8, 0),
+        sampleImpact(30, 24),
+        sampleImpact(10, null),
+        sampleImpact(35, null, true),
+      ]
+      const hard = sampleImpact(28, null)
+      const repeated = sampleImpact(32, 0)
+      g.time += 2.1
+      const later = sampleImpact(32, 0)
+      if (light.some((h) => h !== 100) || hard >= 100 || repeated !== hard || later >= repeated)
+        throw Error('Impact health ' + JSON.stringify({ light, hard, repeated, later }))
+      all.impacts = { light, hard, repeated, later }
+      g.traffic = traffic
+      g.nearCenter = null
+      action('free')
       function run(i) {
         if (i >= 0) action('race' + i)
         press('KeyW')

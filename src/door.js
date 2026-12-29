@@ -119,8 +119,9 @@ export function hinge(auto) {
     }
   })
   // Some of the factory cars have a single-sided painted shell and no cabin.
+  let lining
   if (!u.spec) {
-    const lining = new T.MeshStandardMaterial({ color: 0x25282d, roughness: 0.74 })
+    lining = new T.MeshStandardMaterial({ color: 0x25282d, roughness: 0.74 })
     const liner = new T.Mesh(new T.BoxGeometry(0.046, 0.53, back - front - 0.09), lining)
     liner.position.set(0.065, 0.565, (back - front) * 0.5)
     panel.add(liner)
@@ -131,6 +132,15 @@ export function hinge(auto) {
   auto.add(frame, panel)
   u.door = {
     panel,
+    dispose() {
+      this.set(0)
+      for (const group of [panel, frame]) {
+        group.removeFromParent()
+        for (const part of group.children) part.geometry.dispose()
+      }
+      lining?.dispose()
+      u.door = null
+    },
     set(open) {
       panel.rotation.y = -open * 1.04
       panel.visible = frame.visible = open > 0

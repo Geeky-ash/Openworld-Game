@@ -126,7 +126,13 @@ Click the scene and move the mouse to look around. Press <kbd>Esc</kbd> to relea
 
 Equip the pistol with <kbd>1</kbd> or the SMG with <kbd>2</kbd>. Hold the right mouse button to aim and left-click to fire. Press <kbd>R</kbd> to reload and <kbd>Q</kbd> to holster before talking to someone.
 
-Firing in the street or hitting pedestrians triggers a police pursuit. Put distance between you and the police to lose the alert. Traffic collisions cost health. Getting caught or wrecking your car costs up to ₹500 in game cash.
+Firing in the street or hitting pedestrians triggers a police pursuit. Put distance between you and the police to lose the alert. Getting caught or wrecking your car costs up to ₹500 in game cash.
+
+While driving or riding, light bumps and glancing scrapes leave your health unchanged. A crash only costs health when the closing speed directly into the obstacle exceeds 43.2 km/h. After a damaging impact, you have two seconds of protection from further collision damage.
+
+A crash can dent both vehicles. Check **Condition** below the speedometer. Heavy damage slows acceleration. Stop outside a race and press **R** to repair your vehicle. Returning a garage vehicle to its bay also repairs it.
+
+Pedestrians struck by a moving vehicle fall, slide and get back up. Hard collisions can knock over lamps, benches and planters, bend trees and leave cracks on solid walls. Damage is local to the current play session.
 
 Press **V** to change the camera on foot. Equip the five-round bolt-action rifle with **3** and click once per shot. Use **C** to crouch and hold **Shift** to crouch-run. Press **Z** to lie prone, then press it again to rise to a crouch.
 

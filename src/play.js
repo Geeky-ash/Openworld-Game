@@ -11,6 +11,8 @@ import {
   onLot,
   parkAtHome,
 } from './motors'
+import { damageVehicle, damageScenery, repair, recoil, updateSceneryDamage } from './impact'
+import { strikePedestrian, stepFall } from './falls'
 import { resetPets, updatePets, startle } from './animals'
 import { pursuit, report } from './dispatch'
 import { board, stepBoarding, clearBoarding, boardingCamera } from './boarding'
@@ -204,6 +206,7 @@ function cn(s, d) {
 function resetWorld(s) {
   resetPets(g, s)
   for (let [i, o] of g.traffic.entries()) {
+    repair(o.o)
     o.s = s + (i - 7) * 32 + rand(-9, 9)
     o.cool = 0
     o.pause = 0
@@ -214,6 +217,8 @@ function resetWorld(s) {
     n.d = rand(-21.2, -15.15)
     n.fear = 0
     n.out = 0
+    n.fall = null
+    n.poseFall(null)
     if (i === 6) {
       n.s = s + 1.9
       n.d = -15.2
@@ -245,6 +250,7 @@ export function spawn(s = 1584, sign = 1, preserveCall = false) {
     jump: 0,
     fall: 0,
     damage: 0,
+    lastCrash: -Infinity,
     heat: 0,
     health: 100,
     boost: 100,
@@ -256,6 +262,7 @@ export function spawn(s = 1584, sign = 1, preserveCall = false) {
     angle: p.h + (sign < 0 ? PI : 0),
   })
   g.tour = null
+  if (!preserveCall) repair(g.auto)
   resetWalker(g)
   seatDriver(g)
   carPose(g.auto, p, sign)
@@ -480,6 +487,7 @@ export function returnCar(i) {
     g.speed = 0
     toggleCar()
   }
+  repair(car)
   parkAtHome(car)
   if (car === g.auto) g.angle = -car.rotation.y
   toast(car.userData.spec.name + ' returned to bay 0' + (i + 1))
@@ -560,6 +568,14 @@ export function rescue() {
   g.boost = boost
   if (r && r.time > 0) r.time += 2
   toast(r ? 'Back at checkpoint  /  +2 seconds' : 'Back on Marine Drive')
+}
+// Only closing speed perpendicular to the contact counts. Scraping along
+// a barrier at speed is different from driving straight into it.
+const safeImpact = 12 // m/s
+function crash(impact) {
+  if (impact <= safeImpact || g.time - g.lastCrash < 2 || g.damage > 0) return
+  g.lastCrash = g.time
+  g.health -= min(22, (impact - safeImpact) * 0.55)
 }
 function hurt(n) {
   if (g.damage > 0) return
@@ -689,7 +705,8 @@ function drive(dt, p) {
   g.slide = !!(drift && speed > 8)
   g.accel = a
   const previous = g.speed
-  const acceleration = (spec.accel + save.level * 1.12) * (1 - (0.58 * speed) / limit)
+  const condition = 1 - max(0, (g.auto.userData.damage || 0) - 40) * 0.003
+  const acceleration = (spec.accel + save.level * 1.12) * (1 - (0.58 * speed) / limit) * condition
   if (a) g.speed += dt * (g.speed < 0 ? 24 : acceleration + (g.boosting ? 14 : 0))
   if (brake) g.speed -= dt * (g.speed > 0 ? 24 : 7.1)
   if ((!a && !brake) || drift) g.speed = toward(g.speed, 0, dt * ((drift ? 14 : 2.3) + speed * 0.066))
@@ -715,20 +732,42 @@ function drive(dt, p) {
     let correction = clamp((Math.sign(g.road.d) * target - g.road.d) * 0.026 * side, -0.025, 0.025)
     g.angle += (offset + correction) * min(1, dt * 5.8)
   }
-  p.addScaledVector(dir(g.angle), g.speed * dt)
-  let hit = bound(p, true)
+  const forward = dir(g.angle)
+  p.addScaledVector(forward, g.speed * dt)
+  const before = p.clone()
+  let impact = bound(p, true) ? max(0, g.speed * before.sub(p).normalize().dot(forward)) : 0
+  let obstacle, normal, point
   for (let i of [-1, 1]) {
-    let a = p.clone().addScaledVector(dir(g.angle), i * (bike ? 0.64 : 1.18)),
+    let a = p.clone().addScaledVector(forward, i * (bike ? 0.64 : 1.18)),
       b = a.clone(),
       radius = bike ? 0.44 : 1.02
-    if (collide(b, radius, g.near) || contact(g, b, radius)) {
-      p.add(b.sub(a))
-      hit = true
+    const target = collide(b, radius, g.near) || contact(g, b, radius)
+    if (target) {
+      const correction = b.sub(a)
+      p.add(correction)
+      a.add(correction)
+      const closing = -g.speed * correction.normalize().dot(forward)
+      if (closing > impact) {
+        impact = closing
+        obstacle = target
+        normal = correction
+        point = a.addScaledVector(normal, -radius).setY(p.y + 0.55)
+      }
     }
   }
-  if (hit) {
-    if (speed > 11) hurt(min(22, speed * 0.44))
-    g.speed *= -0.23
+  if (impact > 0) {
+    crash(impact)
+    if (impact > 5) {
+      normal ??= forward.clone().multiplyScalar(-Math.sign(g.speed))
+      point ??= p
+        .clone()
+        .addScaledVector(normal, bike ? -1 : -2.15)
+        .setY(p.y + 0.55)
+      damageVehicle(g.auto, g.time, impact, point, normal)
+      if (obstacle?.isObject3D) damageVehicle(obstacle, g.time, impact, point, normal.clone().negate())
+      else damageScenery(obstacle, point, normal, impact)
+    }
+    g.speed = impact > safeImpact ? -0.23 * g.speed : toward(g.speed, 0, impact)
   }
   let t = project(p)
   p.y = mix(p.y, ground(p, t), min(1, dt * 16))
@@ -740,6 +779,7 @@ function drive(dt, p) {
     ? mix(g.auto.rotation.z, -g.steer * min(speed * 0.035, 0.47), 1 - Math.exp(-dt * 7))
     : g.steer * min(speed / 1000, 0.043)
   g.auto.rotation.set((brake - a) * 0.008, -g.angle, roll, 'YXZ')
+  recoil(g.auto, g.time)
   g.auto.userData.lamps.color.set(brake || drift ? 0xffc2a3 : 0xff2814)
   if (g.look <= 0) g.yaw += angle(g.yaw, g.angle) * min(1, dt * 6.75)
 }
@@ -768,13 +808,18 @@ function population(dt, p) {
       n.root.visible = false
       continue
     }
+    if (n.fall) {
+      stepFall(g, n, dt, p, ground)
+      if (n.root.visible) visible.push(n)
+      continue
+    }
     if (abs(n.s - s) > 100) n.s = s + Math.sign(s - n.s) * rand(78, 97)
     let v = n.fear > 0 ? (n.s < s ? -4.7 : 4.7) : n.v
     if (n.fear > 0) n.fear -= dt
     n.s += v * dt
     n.root.visible = n.s > 2 && n.s < end - 2 && abs(d) < 100
     if (!n.root.visible) continue
-    let q = route(n.s, n.d, 0.16),
+    let q = route(n.s, n.d, floorHeight(n.s, n.d)),
       l = dist(q, p)
     n.root.position.copy(q)
     n.root.rotation.y = -q.h + (v < 0 ? PI : v === 0 ? -PI / 2 : 0)
@@ -791,11 +836,9 @@ function population(dt, p) {
     n.distance = l
     n.speed = abs(v)
     visible.push(n)
-    if (l < 1.3 && g.driving && abs(g.speed) > 3) {
-      n.out = 10
+    if (l < 3 && strikePedestrian(g, n, p)) {
       crime(13)
-      g.speed *= 0.62
-      effect('hit')
+      g.speed *= 0.76
     }
     if (l < 9 && g.driving && abs(g.speed) > 9) n.fear = 3
   }
@@ -803,7 +846,7 @@ function population(dt, p) {
   for (const [i, n] of visible.entries()) {
     n.full =
       g.driving && save.quality === 0 ? i < 2 && n.distance < 13 : i < 4 && n.distance < (n.full ? 26 : 22)
-    n.animate(dt, n.speed, n.full)
+    n.animate(dt, n.speed, n.full, n.fall)
   }
   for (let c of g.traffic) {
     if (abs(c.s - s) > 284) {
@@ -814,29 +857,53 @@ function population(dt, p) {
           if (other !== c && abs(other.s - c.s) < 24 && abs(other.d - c.d) < 2) c.s += c.sign * 20
       }
     }
+    let trafficSpeed = c.pause > 0 ? 0 : c.v
     if (c.pause > 0) c.pause -= dt
-    else c.s += c.v * dt
+    c.s += trafficSpeed * dt
     c.cool -= dt
     let q = cn(c.s, c.d)
     c.o.visible = c.s > 2 && c.s < end - 2 && abs(d) < 250 && (save.quality !== 0 || abs(c.s - s) < 155)
     if (!c.o.visible) continue
     if (abs(q.h - g.road.h) < 0.1 && dist(q, p) < 4.4 && abs(g.speed) < 3 && c.cool <= 0) {
-      c.s -= c.v * dt
+      c.s -= trafficSpeed * dt
+      trafficSpeed = 0
       if (dist(q, p) < 3) c.s -= c.sign * 2
     }
     carPose(c.o, q, c.sign)
+    c.o.rotation.x = c.o.rotation.z = 0
+    recoil(c.o, g.time)
     if (c.o.userData.spec) {
       level(c.o, p, !!night.value)
       if (c.o.userData.near.visible && c.pause <= 0)
         for (const wheel of c.o.userData.wheels) wheel.rotation.x -= (abs(c.v) * dt) / wheel.parent.position.y
     }
     if (dist(q, p) < (g.driving ? (g.auto.userData.spec?.bike ? 1.68 : 2.54) : 1.2) && c.cool <= 0) {
-      let relative = abs(g.speed * cos(g.angle - q.h) - c.v)
-      if (relative > 4) hurt(clamp(relative * 0.41, 4, 21))
-      g.speed *= 0.54
+      if (g.boarding) continue
+      let hard = true
+      if (g.driving) {
+        const normal = q.clone().sub(p).setY(0).normalize()
+        const relative = dir(g.angle).multiplyScalar(g.speed).addScaledVector(dir(q.h), -trafficSpeed)
+        const impact = relative.dot(normal)
+        crash(impact)
+        if (impact > 5) {
+          const strike = p
+            .clone()
+            .addScaledVector(normal, g.auto.userData.spec?.bike ? 1 : 2.1)
+            .setY(p.y + 0.55)
+          const other = q
+            .clone()
+            .addScaledVector(normal, -2.1)
+            .setY(q.y + 0.55)
+          damageVehicle(g.auto, g.time, impact, strike, normal.clone().negate())
+          damageVehicle(c.o, g.time, impact, other, normal)
+          c.s += normal.dot(dir(q.h)) * min(2.4, impact * 0.065)
+        }
+        hard = impact > safeImpact
+        g.speed = hard ? g.speed * 0.54 : toward(g.speed, 0, max(0, impact) * 0.35)
+      } else if (abs(c.v) > 4) hurt(clamp(abs(c.v) * 0.41, 4, 21))
       c.cool = 1.45
-      c.pause = 0.82
-      p.addScaledVector(right(q.h), d < c.d ? -0.92 : 0.92)
+      c.pause = hard ? 0.82 : 0.15
+      p.addScaledVector(right(q.h), (d < c.d ? -1 : 1) * (hard ? 0.92 : 0.12))
     }
   }
   pursuit(g, dt, p, hurt, toast)
@@ -898,6 +965,7 @@ function objectives(dt) {
   if (g.goal) carPose(g.gate, g.goal)
 }
 export function frame(dt) {
+  updateSceneryDamage(dt)
   g.time += dt
   g.look -= dt
   g.damage -= dt
@@ -959,7 +1027,7 @@ export function frame(dt) {
       g.weapon = g.reload = 0
     }
   }
-  if (!g.heat && g.damage < -4) g.health = min(100, g.health + dt * 2)
+  if (!g.heat && g.damage < -4 && g.time - g.lastCrash > 4) g.health = min(100, g.health + dt * 2)
 }
 function defeat() {
   let busted = g.heat > 0

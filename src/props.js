@@ -13,6 +13,7 @@ import {
   box,
   beam,
   barrier,
+  beginProp,
   route,
   project,
   end,
@@ -89,6 +90,7 @@ for (let i = 0; i < 9; i++)
 let palmGeo = frond.geometry(),
   trunkGeo = new T.CylinderGeometry(0.74, 1, 1, 9)
 function palm(p, h) {
+  beginProp('palm')
   let a = p.clone(),
     b = p.clone(),
     k = rand(-1.2, 1.2),
@@ -120,6 +122,7 @@ function palm(p, h) {
   barrier(p.x, p.z, 0.22)
 }
 function tree(p, h) {
+  beginProp('tree')
   let head = p.clone().setY(h * 0.66)
   beam(p, head, h * 0.035, 0x554734, 390, true, undefined, trunkGeo)
   for (let i = 0; i < 6; i++) {
@@ -183,6 +186,7 @@ pool.onBeforeCompile = (s) => {
 }
 const level = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -PI / 2)
 function lamp(s, d, double) {
+  beginProp('lamp')
   let p = route(s, d),
     h = double ? 10.6 : 6.3,
     q = p.clone().setY(h)
@@ -216,6 +220,7 @@ function lamp(s, d, double) {
   barrier(p.x, p.z, 0.14)
 }
 function bench(s, d) {
+  beginProp('bench')
   const pt = (v, y, z = 0) => route(s + z, d + v, y)
   for (let j of [-0.87, 0.87]) {
     box(pt(0, 0.39, j), 0.65, 0.49, 0.16, 0x877866, pt(0, 0).h, 115)

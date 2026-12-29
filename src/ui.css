@@ -558,6 +558,12 @@ kbd:not(:first-child) {
   font-size: 1.05em;
   font-weight: 700;
 }
+.condition {
+  margin-top:.55em;
+  color:#ffbe78;
+  font-size:.82em;
+  letter-spacing:.055em;
+}
 #speed small {
   font-size: 0.75em;
 }

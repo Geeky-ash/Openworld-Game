@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Marine Drive - offline 3D open-world driving game",
   "scripts": {
-    "test": "node tools/garage.cjs && node tools/dispatch.cjs && node tools/street.cjs && node tools/leonard.cjs && node tools/test.cjs && node tools/sim.cjs && node tools/stadium.cjs",
+    "test": "node tools/garage.cjs && node tools/impacts.cjs && node tools/dispatch.cjs && node tools/street.cjs && node tools/leonard.cjs && node tools/test.cjs && node tools/sim.cjs && node tools/stadium.cjs",
     "character": "node tools/prepare-leonard.mjs",
     "build": "node tools/crowd.mjs && node tools/build.cjs"
   },

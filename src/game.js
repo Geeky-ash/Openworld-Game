@@ -1,4 +1,5 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { repair } from './impact'
 import { buildLot, closest } from './motors'
 import { scenery } from './scenery'
 import { pets } from './animals'
@@ -208,6 +209,13 @@ function keydown(e) {
     return
   }
   if (k === 'KeyH' && g.driving) effect('horn')
+  if (k === 'KeyR' && g.driving && g.auto.userData.damage) {
+    if (Math.abs(g.speed) > 0.5 || g.race) toast('Stop outside a race to repair')
+    else {
+      repair(g.auto)
+      toast('Vehicle repaired')
+    }
+  }
   if (k === 'KeyX') rescue()
   if ((g.driving && k === 'KeyC') || (!g.driving && k === 'KeyV')) {
     g.cam = g.driving ? (g.cam + 1) % 3 : g.cam === 2 ? 0 : 2

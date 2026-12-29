@@ -1,4 +1,4 @@
-import { T, V, stamp, route, map, end, barrier, collide, walls, abs } from './base'
+import { T, V, stamp, route, map, end, beginProp, barrier, collide, walls, abs } from './base'
 import covered from '../assets/covered_car.glb'
 import rocks from '../assets/rock_moss_set_01.glb'
 import jacaranda from '../assets/jacaranda_tree.glb'
@@ -46,10 +46,11 @@ export async function scenery(loader) {
     for (let s = center; s < center + 25; s += 3) {
       if (s > 1591 && s < 1610) continue // Leave the garage entrance clear.
       if ([-1.55, 0, 1.55].some((x) => blocked(s + x, 14.12, 1.24))) continue
+      const cover = beginProp('covered')
       put('covered', s, 14.12, 0.105, 1)
       for (const x of [-1.34, 0, 1.34]) {
         const p = route(s + x, 14.12)
-        barrier(p.x, p.z, 0.96)
+        barrier(p.x, p.z, 0.96, cover)
       }
       break
     }
@@ -57,6 +58,7 @@ export async function scenery(loader) {
   for (let i = 0, s = 63; s < end - 10; s += 88, i++) {
     const tree = i % 3 === 2 ? 'jacaranda' : 'small'
     if (!blocked(s, 15.45, 2.15)) {
+      beginProp('tree')
       const p = put(tree, s, 15.45, 0.082, tree === 'jacaranda' ? 0.59 : 1.19, 2.4 * i)
       barrier(p.x, p.z, tree === 'jacaranda' ? 0.5 : 0.24)
     }
@@ -66,6 +68,7 @@ export async function scenery(loader) {
   }
   for (let s = 41; s < end - 8; s += 82) {
     if (blocked(s, -13.68, 0.85)) continue
+    beginProp('pot')
     const p = put('pot', s, -13.68, 0.16, 4.2)
     barrier(p.x, p.z, 0.33)
   }
