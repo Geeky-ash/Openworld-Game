@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#09091d" />
+  <title>Midnight Rush • Gameplay</title>
+  <style>
+    @font-face {
+      font-family: Speed;
+      src: url(../font5.ttf);
+    }
+    @font-face {
+      font-family: Barlow;
+      src: url(../font2.ttf);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 25% 0%, #302051, transparent 65%), #09091d;
+      color: #fff5dc;
+      font:
+        16px Barlow,
+        sans-serif;
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+    }
+    main {
+      width: min(94vw, 1150px, 134vh);
+      padding: 24px 0;
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font:
+        clamp(26px, 5vw, 54px)/1 Speed,
+        sans-serif;
+      margin: 0;
+    }
+    em {
+      color: #ff4f62;
+      font: inherit;
+    }
+    a {
+      color: #69fff8;
+    }
+    header a {
+      background: #69fff8;
+      color: #100b26;
+      text-decoration: none;
+      font:
+        20px Speed,
+        sans-serif;
+      padding: 10px 22px;
+      transform: skew(-6deg);
+    }
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      margin: 18px 0;
+      background: #060519;
+      box-shadow: 0 12px 45px #05001488;
+    }
+    footer {
+      color: #d9d4f1;
+      font-size: 15px;
+    }
+    @media (max-width: 520px) {
+      header a {
+        font-size: 16px;
+        padding: 9px 12px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>MIDNIGHT <em>RUSH</em></h1>
+      <a href="../">PLAY GAME ↗</a>
+    </header>
+    <video
+      controls
+      playsinline
+      preload="metadata"
+      poster="cover.jpg"
+      aria-label="Midnight Rush full gameplay run"
+      src="midnight-rush.mp4"
+    ></video>
+    <footer>
+      Marine Drive · Full gameplay run with automated steering<a
+        href="midnight-rush.mp4"
+        >Open MP4</a
+      >
+    </footer>
+  </main>
+</html>
