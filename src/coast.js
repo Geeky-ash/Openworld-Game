@@ -1,3 +1,4 @@
+import { hedge, waterfront, fly } from './details'
 import {
   T,
   V,
@@ -41,7 +42,7 @@ import sandURL from '../assets/coast_sand_02_diff.jpg'
 import cementURL from '../assets/concrete_wall_004_diff.jpg'
 import grassURL from '../assets/grass.jpg'
 import tileURL from '../assets/brick_pavement_02_diff.jpg'
-const loader = new T.TextureLoader()
+const loader = new T.TextureLoader(new T.LoadingManager())
 function tex(url, linear = false) {
   let m = loader.load(url)
   m.wrapT = m.wrapS = T.RepeatWrapping
@@ -71,6 +72,7 @@ export function sunlight(on) {
 }
 export function lightFrame(p, time) {
   clock.value = time
+  fly(time, night.value)
   sun.target.position.copy(p)
   sun.position.copy(p).add(V(-55, 44, -38))
 }
@@ -84,8 +86,21 @@ function ocean() {
   sun.shadow.normalBias = 0.025
   sunlight(false)
   sky.wrapS = T.RepeatWrapping
-  sky.mapping = T.EquirectangularReflectionMapping
-  scene.environment = sky
+  // Keep the 4K sky for the horizon, but filter reflections from a smaller
+  // source to avoid two 3K x 4K floating-point render targets at startup.
+  const reflections = paint(1024, 512, () => {})
+  reflections.mapping = T.EquirectangularReflectionMapping
+  function updateReflections() {
+    reflections.image.getContext('2d').drawImage(sky.image, 0, 0, 1024, 512)
+    reflections.needsUpdate = true
+    scene.environment = reflections
+  }
+  if (sky.image) updateReflections()
+  else
+    loader.manager.onLoad = () => {
+      if (sky.image) updateReflections()
+      loader.manager.onLoad = undefined
+    }
   const uniforms = { pic: { value: sky }, time: clock, night, sun: { value: sunDir } }
   const code = `
  varying vec3 vPos;
@@ -157,7 +172,7 @@ function ocean() {
   sea.rotation.x = -PI / 2
   sea.position.y = -1.7
 }
-const asphalt = std(0xaaaeb5, {
+export const asphalt = std(0xaaaeb5, {
   map: tex(tarURL),
   normalMap: tex(bumpURL, true),
   normalScale: new T.Vector2(0.32, 0.32),
@@ -255,8 +270,50 @@ export function coast() {
   for (let s = 0; s < end; s += 6) {
     let t = min(s + 6, end)
     let strip = (...args) => pavingStrip(args[0], s, t, ...args.slice(1))
-    strip(tar, -12.35, 12.35, 0, 0, 0xffffff, 7)
+    // Tint the two wheel tracks per lane without a second road layer.
+    for (const side of [-1, 1]) {
+      let prev = 0
+      for (const lane of [2.82, 6.46, 10.04]) {
+        for (const offset of [-1.08, -0.58, 0.58, 1.08]) {
+          const edge = lane + offset
+          const a = side > 0 ? prev : -edge,
+            b = side > 0 ? edge : -prev
+          tar.quad(
+            route(s, a),
+            route(s, b),
+            route(t, b),
+            route(t, a),
+            (b - a) / 7,
+            (t - s) / 7,
+            offset === -0.58 || offset === 1.08 ? 0xebe9e8 : 0xffffff,
+            (a + 12.35) / 7,
+            s / 7,
+          )
+          prev = edge
+        }
+      }
+      const a = side > 0 ? prev : -12.35,
+        b = side > 0 ? 12.35 : -prev
+      tar.quad(
+        route(s, a),
+        route(s, b),
+        route(t, b),
+        route(t, a),
+        (b - a) / 7,
+        (t - s) / 7,
+        0xffffff,
+        (a + 12.35) / 7,
+        s / 7,
+      )
+    }
     strip(prom, -23.65, -12.35, 0.16, 0.16, 0xfff6ed, 4)
+    if (s < 2910) {
+      for (const d of [-23.12, -15.18]) {
+        strip(kerb, d, d + 0.18, 0.168, 0.168, 0x48585a)
+        strip(kerb, d + 0.23, d + 0.29, 0.168, 0.168, 0xe6bf86)
+      }
+      pavingStrip(kerb, s, s + 0.03, -24.45, -23.57, 0.886, 0.886, 0x685e55)
+    }
     strip(walk, 12.35, 17.3, 0.095, 0.095, 0xfff6ed, 4)
     strip(kerb, -12.35, -12.35, 0, 0.16, 0xfaf6e7)
     strip(kerb, -12.75, -12.35, 0.168, 0.168, 0xe0e0dc)
@@ -306,7 +363,7 @@ export function coast() {
           pavingStrip(kerb, s + j, s + j + 1, d, d, 0, 0.25, j % 2 ? 0xfac047 : 0x1a1d23)
       for (let j = 0; j < 3; j++) {
         let p = route(s + 1 + j * 2, 0, 0.42)
-        box(p, 1, 0.44, 2.04, pick([0x536d29, 0x48582b, 0x79812e]), p.h, 130)
+        hedge(p, pick([0x758c39, 0x5e7937, 0x889d42]))
       }
     }
     for (let side of [-1, 1]) {
@@ -340,6 +397,7 @@ export function coast() {
     }
   }
   for (let [p, type] of map.green) if (type != 'beach') grn.floor(p, -0.07, 12, 0xacc788)
+  waterfront()
   tar.build(asphalt)
   small.build(asphalt)
   prom.build(paving)

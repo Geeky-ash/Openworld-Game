@@ -82,6 +82,10 @@ Select **Movement practice** on Marine Drive’s main menu to test Leonard on a 
 
 ## Life on the promenade
 
+[![Sailboats and gulls off Marine Drive with the evening sun over the promenade](docs/screenshots/promenade.jpg)](docs/screenshots/promenade.jpg)
+
+Follow the inlaid compass tiles along the sea wall. In daylight, look for gulls circling the anchored sailboats. Across the road, spot the flower boxes on apartment balconies. Inside Wankhede and Brabourne, the dashed fielding circle surrounds the wickets and a blue-and-white boundary marks the edge of the outfield.
+
 | [![Shiba Inu at the roadside](docs/screenshots/dog.jpg)](docs/screenshots/dog.jpg) | [![A tabby walking beside the sea wall](docs/screenshots/cat.jpg)](docs/screenshots/cat.jpg) |
 | --- | --- |
 | **Shiba Inu** · By the kerb | **Tabby** · On the sea walk |

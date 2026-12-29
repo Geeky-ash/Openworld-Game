@@ -1,3 +1,4 @@
+import { balcony } from './details'
 import {
   T,
   V,
@@ -71,12 +72,26 @@ function facade(kind) {
           c.fillRect(x + a, y + b, k, l)
           if (rand() < 0.6) {
             c.fillStyle = pick(['#dac4a4a8', '#bda99abc', '#d6eff281', '#e4bf879c'])
-            c.fillRect(x + a, y + b, k * rand(0.23, 0.93), l)
+            const curtainWidth = k * rand(0.23, 0.93)
+            c.fillRect(x + a, y + b, curtainWidth, l)
+            for (let fold = 0; fold < curtainWidth - 6; fold += 8) {
+              c.fillStyle = '#392e273c'
+              c.fillRect(x + a + fold, y + b, 3, l)
+              c.fillStyle = '#fff7dd33'
+              c.fillRect(x + a + fold + 3, y + b, 2, l)
+            }
           }
           if (rand() < 0.33) {
             c.fillStyle = '#27272882'
             for (let n = 0; n < l * rand(0.5, 1); n += 6) c.fillRect(x + a, y + b + n, k, 2)
           }
+          c.fillStyle = '#c3e4ff1c'
+          c.beginPath()
+          c.moveTo(x + a, y + b + l * 0.43)
+          c.lineTo(x + a + k * 0.48, y + b)
+          c.lineTo(x + a + k * 0.73, y + b)
+          c.lineTo(x + a, y + b + l * 0.7)
+          c.fill()
           c.fillStyle = '#3e3931'
           c.fillRect(x + 124, y + b, 8, l)
           c.fillRect(x + a, y + b + 42, k, 6)
@@ -214,6 +229,7 @@ function blockDetails(p, x, z, h, levels, color, name, s) {
           let a = d * w * 0.31
           box(at(a, y + 0.48, 0.97), 0.16, 0.76, w * 0.34, color, yaw, 210)
           box(at(a, y + 0.64, 1.06), 0.04, 0.08, w * 0.34, trim, yaw, 190)
+          balcony(at, a, y, yaw)
           box(at(a, y + 1, 1.03), 0.07, 0.07, w * 0.34, rail, yaw, 170)
           for (let n of [-1, 0, 1])
             beam(at(a + n * w * 0.158, y + 0.81, 1), at(a + n * w * 0.158, y + 1, 1), 0.035, rail, 160)
@@ -342,7 +358,7 @@ function stadium(venue) {
     field = new Surface(),
     canopy = new Surface(),
     stands = new Surface(),
-    pitch = [],
+    markings = new Surface(),
     seats = [0x317aa5, 0x256ca1, 0x4681be, 0x438eb0, 0xe2e7e8]
   const pt = (i, d, h) => radial(venue, i, d, h)
   const passage = new Surface()
@@ -351,7 +367,22 @@ function stadium(venue) {
     const open = isGate(venue, i) || isGate(venue, i + 1)
     let quad = (s, d, h, e, l, col) =>
       s.quad(pt(i, d, h * k), pt(i + 1, d, h * k), pt(i + 1, e, l * k), pt(i, e, l * k), 1, 1, col)
-    pitch.push([pt(i, 74, 0).x, pt(i, 74, 0).z])
+    // Alternate mowing direction across the outfield, keeping turf UVs continuous.
+    for (let band = 0; band < 15; band++) {
+      const inner = band * 5,
+        outer = min(74, inner + 5)
+      const corners = [
+        pt(i, inner, 0.025),
+        pt(i + 1, inner, 0.025),
+        pt(i + 1, outer, 0.025),
+        pt(i, outer, 0.025),
+      ]
+      field.quad(...corners, 1, 1, band % 2 ? 0xc9e487 : 0xb4d576)
+    }
+    quad(markings, 68, 0.05 / k, 68.45, 0.31 / k, i % 8 < 4 ? 0x17629a : 0xfaf2cf)
+    quad(markings, 68.45, 0.31 / k, 68.83, 0.05 / k, 0xfaf2cf)
+    const circle = (j, r) => pt(j, r, 0.056).add(V(0, 0, i < 48 ? 10 : -10))
+    markings.quad(circle(i, 27.35), circle(i + 0.47, 27.35), circle(i + 0.47, 27.49), circle(i, 27.49))
     if (!open) quad(ring, 74, 0, 78, 2, 0xeae3dd)
     for (let j = 0; j < 26; j++) {
       let d = 76 + j * 0.95,
@@ -476,7 +507,12 @@ function stadium(venue) {
     }
   }
   passage.build(std(0xffffff), true)
-  field.floor(pitch, 0.025, 9, 0xc9e487)
+  for (const side of [-1, 1])
+    for (let j = -10; j < 10; j += 2)
+      box(V(x + side * 27.42, 0.054, z + j + 0.5), 0.14, 0.013, 1, 0xfff8df, 0, 120, false)
+  markings.build(std(0xffffff))
+  field.uv.length = 0
+  for (let i = 0; i < field.v.length; i += 3) field.uv.push(field.v[i] / 9, field.v[i + 2] / 9)
   field.build(turf)
   box(V(x, 0.06, z), 4, 0.1, 22, 0xd5b37c, 0, 400)
   for (let sign of [-1, 1]) {

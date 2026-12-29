@@ -1,4 +1,23 @@
-import { T, V, scene, blob, route, dist, dir, right, PI, flat, mesh, box, textMap, clamp } from './base'
+import { asphalt } from './coast'
+import {
+  paint,
+  std,
+  Surface,
+  T,
+  V,
+  scene,
+  blob,
+  route,
+  dist,
+  dir,
+  right,
+  PI,
+  flat,
+  mesh,
+  box,
+  textMap,
+  clamp,
+} from './base'
 import { MeshoptDecoder } from 'meshoptimizer/decoder'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import car67 from '../assets/motors/c67.glb'
@@ -106,6 +125,17 @@ function label(text, p, w, h, yaw, background = '#142633', ink = '#ffda48') {
 }
 export async function buildLot(g) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const surface = new Surface()
+  surface.quad(
+    point(16.72, 11.24, 0.119),
+    point(51.48, 11.24, 0.119),
+    point(51.48, 21.4, 0.119),
+    point(16.72, 21.4, 0.119),
+    5,
+    1.46,
+    0xe2e3e4,
+  )
+  surface.build(asphalt)
   box(point(34.1, 16.32, 0.046), 34.8, 0.14, 10.18, 0x474b4f, start.h, 160, false)
   const gold = 0xffca39
   for (let d = 19; d < 50; d += 3) box(point(d, 20.91, 0.124), 1.46, 0.008, 0.09, gold, start.h, 95, false)
@@ -128,6 +158,10 @@ export async function buildLot(g) {
       box(line, 0.09, 0.012, 5.6, 0xf7f3d7, heading, 100, false)
     }
     box(park.clone().addScaledVector(dir(heading), -2.6), 3.05, 0.014, 0.12, gold, heading, 110, false)
+    const stop = park.clone().addScaledVector(dir(heading), -2.41).setY(0.193)
+    box(stop, 2.15, 0.15, 0.21, 0x242933, heading, 100, false)
+    for (const offset of [-0.77, 0, 0.77])
+      box(stop.clone().addScaledVector(right(heading), offset), 0.38, 0.155, 0.22, gold, heading, 100, false)
     const plaque = park.clone().addScaledVector(dir(heading), -2.82)
     box(plaque.clone().setY(0.78), 0.07, 1.31, 0.07, 0x192632, heading, 96)
     label('0' + (i + 1) + '   /   ' + spec.label, plaque.setY(1.61), 1.95, 0.42, heading)
@@ -165,6 +199,40 @@ function kickstand(body) {
   return (riding) => {
     for (const [geo, count] of parts) geo.setDrawRange(0, riding ? count : Infinity)
   }
+}
+// Measure the bumper on each imported body once, before the car moves.
+const plates = new Map()
+function registration(parent, spec) {
+  const id = spec.meta.id,
+    taxi = id === 'taxi'
+  if (!plates.has(id)) {
+    const code = { c60: '1960', c64: '1964', c67: '1967', sting: '0077', taxi: '7525', bike: '1200' }[id]
+    const texture = paint(384, 96, (c) => {
+      c.fillStyle = '#202329'
+      c.fillRect(0, 0, 384, 96)
+      c.fillStyle = taxi ? '#ffba16' : '#f5f5ea'
+      c.fillRect(5, 5, 374, 86)
+      c.fillStyle = '#1f5182'
+      c.font = 'bold 17px Arial'
+      c.fillText('IND', 10, 70)
+      c.fillStyle = '#171923'
+      c.font = 'bold 57px Arial'
+      c.fillText('MH 01 ' + (taxi ? 'TX' : 'MD') + ' ' + code, 49, 69, 320)
+    })
+    const width = { bike: 0.23, c67: 0.34, c60: 0.4, c64: 0.39, taxi: 0.34, sting: 0.41 }[id]
+    const plate = mesh(
+      new T.PlaneGeometry(width, spec.bike ? 0.065 : taxi ? 0.145 : 0.134),
+      std(0xffffff, { map: texture }),
+      parent,
+    )
+    const body = parent.getObjectByName('NearBody')
+    body.updateWorldMatrix(true, true)
+    const height = { bike: 0.53, c67: 0.48, c60: 0.48, c64: 0.39, taxi: 0.556, sting: 0.558 }[id]
+    const ray = new T.Raycaster(V(0, height, spec.meta.length), V(0, 0, -1))
+    const hit = ray.intersectObject(body, true)[0]
+    plate.position.set(0, height, (hit?.point.z ?? spec.meta.length * 0.5) + 0.018)
+    plates.set(id, plate)
+  } else parent.add(plates.get(id).clone())
 }
 export function vehicle(spec) {
   const root = new T.Group(),
@@ -213,9 +281,21 @@ export function vehicle(spec) {
     }
     const light = mesh(new T.SphereGeometry(0.085, 10, 7), beam, headlights)
     light.position.set(sign * width * 0.32, 0.565, -len * 0.48)
-    const rear = mesh(new T.SphereGeometry(0.055, 8, 6), lamps, near)
-    rear.position.set(sign * width * 0.31, 0.59, len * 0.477)
+    const [x, y, r, h] = {
+      c67: [0.419, 0.606, 0.04, 0.04],
+      c60: [0.785, 0.635, 0.027, 0.019],
+      c64: [0.535, 0.53, 0.037, 0.037],
+      sting: [0.574, 0.862, 0.064, 0.028],
+      taxi: [0.765, 0.755, 0.03, 0.03],
+    }[spec.meta.id]
+    const rear = mesh(new T.SphereGeometry(1, 10, 6), lamps, near)
+    rear.scale.set(r, h, 0.018)
+    const ray = new T.Raycaster(V(sign * x, y, len), V(0, 0, -1))
+    const body = near.getObjectByName('NearBody')
+    body.updateWorldMatrix(true, true)
+    rear.position.set(sign * x, y, ray.intersectObject(body, true)[0]?.point.z ?? len * 0.477)
   }
+  registration(near, spec)
   blob(root, width * 1.86, len * 1.34, 0.022)
   root.userData = { spec, wheels, front, near, far, lamps, headlights }
   if (spec.bike) root.userData.stand = kickstand(near.getObjectByName('NearBody'))

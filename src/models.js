@@ -401,7 +401,21 @@ export function person(id) {
       accessories.push(bangle)
     }
   }
-  let elapsed = 0
+  if (id % 3 === 1) {
+    const wrist = a.getObjectByName('Hand_R')
+    const band = mesh(new T.TorusGeometry(0.036, 0.007, 6, 16), std(0x352c27), wrist)
+    band.rotation.y = PI / 2
+    band.position.x = 0.026
+    const watch = mesh(new T.CylinderGeometry(0.021, 0.021, 0.009, 14), gold, wrist)
+    watch.position.set(0.026, 0.037, 0)
+    const dial = mesh(new T.CylinderGeometry(0.017, 0.017, 0.01, 14), std(0x192631), wrist)
+    dial.position.set(0.026, 0.038, 0)
+    accessories.push(band, watch, dial)
+  }
+  const head = a.getObjectByName('Head'),
+    neutralHead = head.quaternion.clone()
+  let elapsed = 0,
+    phase = id * 2.13
   const poseFall = fallRig(a)
   function animate(dt, speed, full, fall) {
     const changed = full !== near.visible
@@ -419,7 +433,12 @@ export function person(id) {
     actions.walk.timeScale = moving ? clamp(abs(speed) / 1.72, 0.58, 1.55) : 0
     actions.run.timeScale = clamp(abs(speed) / 4.85, 0.84, 1.45)
     poseFall(null)
+    head.quaternion.copy(neutralHead)
     mixer.update(dt)
+    neutralHead.copy(head.quaternion)
+    phase += dt
+    if (full && !fall && run < 0.1)
+      head.rotateY(0.39 * sin(phase * 1.25) * Math.pow(Math.max(0, cos(phase * 0.61)), 2))
     poseFall(fall)
   }
   return { root, animate, poseFall }
