@@ -20,7 +20,8 @@ import {
   clamp,
   dist,
 } from './base'
-import { events, places, paints, cars, g, playerPos, entrance } from './play'
+import { capacity, events, places, paints, cars, g, playerPos, entrance } from './play'
+import { lot, collection, closest } from './motors'
 import { venues, radial } from './stadium'
 import { night, shore } from './coast'
 const ui = document.querySelector('#ui')
@@ -95,6 +96,7 @@ export function show() {
       '<div id="intro"><div class="brand"><div class="tag"><i></i> MUMBAI <em></em> INDIA</div><h1>MARINE<br><span>DRIVE</span></h1></div><nav>' +
       btn('free', 'Free roam', 'play', true) +
       btn('events', 'Race series', 'race') +
+      btn('training', 'Movement practice', 'person') +
       btn('help', 'Controls', 'controls') +
       '</nav></div><div class="credits"><button data-act="credits">Credits</button><span></span>© OpenStreetMap contributors</div>'
   } else if (menu === 'pause') {
@@ -144,13 +146,15 @@ export function show() {
         ['Nitro', 'Shift'],
         ['Handbrake', 'Space'],
         ['Horn', 'H'],
-        ['Leave or enter car', 'F'],
+        ['Enter vehicle or get out', 'E / F'],
       ]) +
       '</div><div><h3>On foot</h3>' +
       keys([
         ['Walk & sprint', 'WASD / Shift'],
+        ['Crouch & injured run', 'C / H'],
         ['Jump & talk', 'Space / E'],
-        ['Pistol & SMG', '1 / 2'],
+        ['Pistol / SMG / Rifle', '1 / 2 / 3'],
+        ['Prone', 'Z'],
         ['Holster & reload', 'Q / R'],
         ['Aim & fire', 'RMB / LMB'],
         ['Turn', '← / →'],
@@ -159,7 +163,8 @@ export function show() {
       keys([
         ['Map / races / garage', 'M / T / G'],
         ['Enter nearby stadium / return to car', 'J / E'],
-        ['Camera / day or night', 'C / N'],
+        ['Camera in car / on foot', 'C / V'],
+        ['Day or night', 'N'],
         ['Recover car / pause', 'X / P or Esc'],
       ]) +
       '<p>Click the game to capture the mouse. Move it to look around. Press Esc to release it. Arrow keys also drive. Race times and purchases save locally.</p><button class="setting" data-act="quality">Graphics &nbsp; ' +
@@ -176,11 +181,12 @@ export function show() {
             '<button class="place" data-act="go' + i + '"><b>0' + (i + 1) + '</b>' + name + '</button>',
         )
         .join('') +
-      '<h3>Enter stadium on foot</h3><button class="place" data-act="visit3">Enter Wankhede Stadium</button><button class="place" data-act="visit1">Enter Brabourne Stadium</button><p>Travel ends your current activity.</p></div></div>' +
+      '<button class="place gold" data-act="mygarage">P &nbsp; My Garage</button><h3>Enter stadium on foot</h3><button class="place" data-act="visit3">Enter Wankhede Stadium</button><button class="place" data-act="visit1">Enter Brabourne Stadium</button><p>Travel ends your current activity.</p></div></div>' +
       back()
   } else if (menu === 'garage') {
     el =
       label('Garage', money(save.cash) + ' balance') +
+      btn('collection', 'My Garage · Return vehicles', 'garage') +
       '<div class="fleet">' +
       cars
         .map(
@@ -277,10 +283,31 @@ export function show() {
           : '') +
       btn('events', 'Race series', 'race') +
       btn('garage', 'Garage', 'garage')
+  } else if (menu === 'collection') {
+    el =
+      label('My Garage', 'Wankhede  /  Private parking') +
+      btn('mygarage', 'Visit parking lot', 'map', true) +
+      '<h3>Return to assigned space</h3>' +
+      collection
+        .map((a, i) => (a.top ? btn('park-' + i, '0' + (i + 1) + '   ' + a.name, 'back') : ''))
+        .join('') +
+      '<p>Returning your active vehicle leaves you on foot. Visiting the lot ends the current activity.</p>' +
+      back()
   } else if (menu === 'credits') {
     el =
       label('Credits') +
-      '<p>Original open-world driving game built with Three.js. The streets and many building footprints come from © OpenStreetMap contributors, ODbL. The district is an artistic reconstruction.</p><p>Character by Grab3D. Cars by Mint. Sky and textures by Poly Haven. All released under CC0.</p><p>Casual People by vinish.dev, CC BY 4.0. Barlow and Barlow Condensed by Jeremy Tribby, SIL Open Font License.</p><p>Detailed credits, licenses and the map extract are in the game folder.</p>' +
+      '<h3>Vehicles</h3><p>Converted to game scale, simplified, recoloured and rigged. Each adaptation retains the source licence.</p>' +
+      collection
+        .map(
+          (a) =>
+            '<details><summary>' +
+            a.name +
+            '</summary><pre>' +
+            a.credit.replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
+            '</pre></details>',
+        )
+        .join('') +
+      '<p>Original open-world driving game built with Three.js. The streets and many building footprints come from © OpenStreetMap contributors, ODbL. The district is an artistic reconstruction.</p><p>Leonard and the player animations are from your Mixamo files. Cars by Mint, animals by Quaternius, and scenery, equipment and textures by Poly Haven, CC0.</p><p>Casual People by vinish.dev, CC BY 4.0. Barlow and Barlow Condensed by Jeremy Tribby, SIL Open Font License.</p><p>Detailed credits, licenses and the map extract are in the game folder.</p>' +
       back()
   }
   if (menu) {
@@ -403,9 +430,38 @@ function drawMap(canvas, full = false) {
   } else {
     for (let n of g.npcs) if (n.root.visible) dot(n.root.position, '#78e9d3', 4.8)
     for (let o of g.rivals) if (o.o.visible) dot(o.o.position, '#ff8559', 7)
-    if (g.cop.visible) dot(g.cop.position, '#f95353', 9)
+    for (const o of g.patrol) if (o.visible) dot(o.position, '#f95353', 9)
     if (g.goal) dot(g.goal, '#ffd12a', 11)
     if (!g.driving) dot(g.auto.position, 'white', 8)
+  }
+  if (full || dist(lot, p) < 150 / scale) {
+    c.save()
+    c.translate(lot.x, lot.z)
+    if (!full) c.rotate(g.yaw)
+    c.scale(1 / scale, 1 / scale)
+    if (full) {
+      c.strokeStyle = '#55ecdc'
+      c.lineWidth = 3
+      c.beginPath()
+      c.moveTo(0, 0)
+      c.lineTo(-88, -39)
+      c.stroke()
+      c.translate(-93, -42)
+    }
+    c.fillStyle = '#28d2be'
+    c.fillRect(-14, -14, 28, 28)
+    c.fillStyle = '#0b2031'
+    c.font = 'bold 22px Arial'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText('P', 0, 1)
+    if (full) {
+      c.fillStyle = '#071b27'
+      c.fillRect(-153, -14, 139, 28)
+      c.fillStyle = '#98fff4'
+      c.fillText('My Garage', -84, 1)
+    }
+    c.restore()
   }
   c.translate(p.x, p.z)
   c.rotate(g.yaw)
@@ -448,7 +504,15 @@ export function hud() {
   html(
     'cash',
     (g.heat
-      ? '<b class="heat">' + '★'.repeat(Math.ceil(g.heat / 12)) + ' &nbsp; ' + Math.ceil(g.heat) + '</b>'
+      ? '<b class="heat">' +
+        '★'.repeat(Math.ceil(g.heat / 12)) +
+        ' &nbsp; ' +
+        (g.dispatch?.hidden > 0
+          ? 'Hidden'
+          : g.dispatch?.units.length
+            ? 'Pursuit'
+            : Math.max(0, Math.ceil(g.dispatch.due - g.time)) + 's') +
+        '</b>'
       : '') + money(s.cash),
   )
   let msg = '',
@@ -489,19 +553,41 @@ export function hud() {
     target.style.top = clamp(50 - 50 * p.y, 22, 73) + '%'
     html('target', (p.z > 1 ? '↶ &nbsp; ' : '') + (l > 1000 ? (l / 1000).toFixed(2) + ' km' : l + ' m'))
   } else html('target', '')
+  const vehicle = !car && !g.talk ? closest(g, playerPos()) : null
   if (car)
     hints = r
       ? key('Shift') + ' Nitro ' + key('X') + ' Recover gate'
       : abs(g.speed) < 4
-        ? key('W') + ' Drive ' + key('F') + ' Exit ' + key('T') + ' Race'
+        ? g.auto.userData.spec?.bike
+          ? key('W') + ' Ride ' + key('E') + ' Dismount ' + key('C') + ' Camera'
+          : key('W') + ' Drive ' + key('E') + ' Exit ' + key('T') + ' Race'
         : key('Shift') + ' Nitro ' + key('Space') + ' Brake'
   else
     hints =
       (g.talk ? key('E') + ' Talk to ' + g.talk.name + ' ' : '') +
-      (dist(g.auto.position, playerPos()) < 4.6 ? key('F') + ' Enter car ' : '') +
-      (aim ? key('Q') + ' Holster' : key('1') + ' Pistol ' + key('2') + ' SMG')
-  if (g.tour && !car) hints = key('E') + ' Return to car ' + key('C') + ' Camera'
-  html('hints', hints + ' ' + key('M') + ' Map ' + key('P') + ' Menu')
+      (vehicle
+        ? key('E') +
+          (vehicle.userData.spec?.bike ? ' Ride ' : ' Enter ') +
+          (vehicle.userData.spec?.name || 'car') +
+          ' '
+        : '') +
+      (aim
+        ? key('Z') + ' Prone ' + key('R') + ' Reload ' + key('Q') + ' Holster'
+        : key('1') + ' Pistol ' + key('2') + ' SMG ' + key('3') + ' Rifle')
+  if (g.tour && !car) hints = key('E') + ' Return to car ' + key('V') + ' Camera'
+  const m = g.boarding
+  html(
+    'hints',
+    m
+      ? m.bike
+        ? m.enter
+          ? 'Mounting Harley'
+          : 'Dismounting'
+        : m.enter
+          ? 'Getting in'
+          : 'Getting out'
+      : hints + ' ' + key('M') + ' Map ' + key('P') + ' Menu',
+  )
   html('bars', '<i style="width:' + clamp(g.health, 0, 100) + '%"></i>')
   html(
     'speed',
@@ -515,11 +601,9 @@ export function hud() {
           '%"></i></div><small>NITRO</small>'
       : aim
         ? '<h3>' +
-          (g.weapon === 1 ? 'Pistol' : 'SMG') +
+          ['', 'Pistol', 'SMG', 'Bolt action'][g.weapon] +
           '</h3><div class="dial">' +
-          (g.reload
-            ? 'RELOADING'
-            : '<strong>' + g.ammo[g.weapon] + '</strong> / ' + (g.weapon === 1 ? 12 : 30)) +
+          (g.reload ? 'RELOADING' : '<strong>' + g.ammo[g.weapon] + '</strong> / ' + capacity[g.weapon]) +
           '</div>'
         : '',
   )

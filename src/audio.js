@@ -87,6 +87,10 @@ export function effect(kind) {
     sound('noise', 1200, 0, 0.44, 0.83)
     sound('sine', 110, 19, 0.34, 0.8)
   }
+  if (kind === 'door') {
+    sound('noise', 650, 0, 0.09, 0.27)
+    sound('sine', 106, 42, 0.16, 0.52)
+  }
   if (kind === 'gate') sound('sine', 650, 1200, 0.26, 0.22)
   if (kind === 'tick') sound('sine', 418, 418, 0.2, 0.23)
   if (kind === 'step') sound('noise', 640, 0, 0.19, 0.21)
@@ -98,8 +102,15 @@ export function audio(game) {
     t = ctx.currentTime,
     s = Math.abs(speed)
   let rpm = 31 + (s % 12) * 5.25 + Math.min(Math.floor(s / 12), 4) * 6 + accel * 19 + (boosting ? 11 : 0)
-  motor.forEach((o, i) => o.frequency.setTargetAtTime(rpm * [1, 1.98, 3.01, 0.51][i], t, 0.08))
-  bus.gain.setTargetAtTime(menu || !driving ? 0 : 0.067 + accel * 0.124 + s * 0.0015, t, 0.085)
+  const bike = game.auto?.userData.spec?.bike
+  const ratios = bike ? [1, 1.51, 2.53, 0.5] : [1, 1.98, 3.01, 0.51]
+  if (bike) rpm = 35 + (s % 11) * 6.7 + accel * 23
+  motor.forEach((o, i) => o.frequency.setTargetAtTime(rpm * ratios[i], t, 0.08))
+  bus.gain.setTargetAtTime(
+    menu || !driving || game.boarding ? 0 : 0.067 + accel * 0.124 + s * 0.0015,
+    t,
+    0.085,
+  )
   air.gain.setTargetAtTime(
     menu ? 0 : 0.04 + 0.015 * Math.sin(t * 1.4) + s * 0.003 + (slide ? 0.3 : 0),
     t,

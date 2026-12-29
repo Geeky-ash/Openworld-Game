@@ -120,7 +120,10 @@ function ocean() {
     }),
   )
   sphere.renderOrder = -99
-  sphere.onBeforeRender = () => sphere.position.copy(camera.position)
+  sphere.onBeforeRender = () => {
+    sphere.position.copy(camera.position)
+    sphere.updateMatrixWorld()
+  }
   const sea = mesh(
     new T.PlaneGeometry(8000, 8000),
     new T.ShaderMaterial({

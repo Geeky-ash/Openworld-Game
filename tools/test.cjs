@@ -66,6 +66,7 @@ const { chromium } = require('playwright'),
     await key('n')
     console.log(await state())
     await key('f')
+    await p.waitForFunction(() => !verify.g.boarding)
     await snap('foot')
     console.log(await state())
     await key('e')

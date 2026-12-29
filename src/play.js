@@ -1,4 +1,22 @@
 import {
+  vehicle,
+  collection,
+  lotCamera,
+  activate,
+  closest,
+  contact,
+  level,
+  lot,
+  lotYaw,
+  onLot,
+  parkAtHome,
+} from './motors'
+import { resetPets, updatePets, startle } from './animals'
+import { pursuit, report } from './dispatch'
+import { board, stepBoarding, clearBoarding, boardingCamera } from './boarding'
+import { seatDriver } from './driver'
+import { stepWalker, resetWalker } from './leonard'
+import {
   T,
   V,
   map,
@@ -38,6 +56,7 @@ import { sunlight, night, shore } from './coast'
 import { effect } from './audio'
 import { insideVenue, nearbyVenue, venues } from './stadium'
 
+export const capacity = [0, 12, 30, 5]
 export const events = [
   {
     name: 'Art Deco Sprint',
@@ -84,7 +103,20 @@ export const paints = [
   ['Pearl', '#e6ebf3'],
   ['Graphite', '#252830'],
 ]
-const names = ['Dev', 'Isha', 'Reva', 'Kabir', 'Arun', 'Jay', 'Meera', 'Sana', 'Nikhil', 'Raj']
+const names = [
+  'Dev',
+  'Isha',
+  'Reva',
+  'Kabir',
+  'Arun',
+  'Jay',
+  'Meera',
+  'Nikhil',
+  'Sana',
+  'Riya',
+  'Raj',
+  'Anita',
+]
 export const keys = new Set()
 export const down = (...a) => a.some((k) => keys.has(k))
 const toward = (a, b, t) => a + clamp(b - a, -t, t)
@@ -127,7 +159,7 @@ export const g = {
   health: 100,
   heat: 0,
   weapon: 0,
-  ammo: [0, 12, 30],
+  ammo: [...capacity],
   reload: 0,
   recoil: 0,
   cool: 0,
@@ -170,6 +202,7 @@ function cn(s, d) {
   return route(clamp(s, 2, end - 2), d, 0.018)
 }
 function resetWorld(s) {
+  resetPets(g, s)
   for (let [i, o] of g.traffic.entries()) {
     o.s = s + (i - 7) * 32 + rand(-9, 9)
     o.cool = 0
@@ -177,7 +210,7 @@ function resetWorld(s) {
     if (abs(o.s - s) < 14) o.s = s + 16
   }
   for (let [i, n] of g.npcs.entries()) {
-    n.s = s + (i - 6) * 13 + rand(-4, 4)
+    n.s = s + (i - 6) * 10 + rand(-4, 4)
     n.d = rand(-21.2, -15.15)
     n.fear = 0
     n.out = 0
@@ -188,7 +221,16 @@ function resetWorld(s) {
     }
   }
 }
-export function spawn(s = 1584, sign = 1) {
+export function spawn(s = 1584, sign = 1, preserveCall = false) {
+  clearBoarding(g)
+  if (!preserveCall && g.auto.userData.spec) {
+    if (g.driving) parkAtHome(g.auto)
+    activate(g, g.fleet[save.vehicle])
+  }
+  if (!preserveCall) {
+    g.dispatch = null
+    for (const o of g.patrol) o.visible = false
+  }
   let p = cn(s, sign * -9.68)
   Object.assign(g, {
     until: 0,
@@ -214,7 +256,8 @@ export function spawn(s = 1584, sign = 1) {
     angle: p.h + (sign < 0 ? PI : 0),
   })
   g.tour = null
-  g.hero.root.visible = false
+  resetWalker(g)
+  seatDriver(g)
   carPose(g.auto, p, sign)
   resetWorld(s)
   g.road = project(p)
@@ -242,13 +285,19 @@ function gate() {
 }
 export function selectCar(i) {
   if (i > save.wins.length || i < 0 || !cars[i]) return
-  let old = g.auto
+  clearBoarding(g)
+  let old = g.fleet[save.vehicle]
   old.visible = false
   g.auto = g.fleet[i]
   g.auto.visible = true
   g.auto.position.copy(old.position)
   g.auto.rotation.copy(old.rotation)
+  if (g.auto !== old) activate(g, g.auto)
   g.auto.add(g.headlights, g.headlights.target)
+  if (g.driving) {
+    resetWalker(g)
+    seatDriver(g)
+  }
   save.vehicle = i
   persist()
 }
@@ -258,28 +307,23 @@ export function setup() {
   g.auto = g.fleet[save.vehicle]
   g.auto.visible = true
   g.hero = person(0)
-  g.cop = car(5)
-  g.cop.visible = false
+  g.patrol = Array.from({ length: 3 }, () => car(5))
   g.gate = gate()
   for (let i = 0; i < 16; i++) {
     let sign = i % 2 === 0 ? 1 : -1
+    const tint = pick([0xfdfaf8, 0x9aaabb, 0x707d8d, 0x334452, 0xe9d4bc, 0xffffff])
     g.traffic.push({
-      o: car(
-        i % 5 ? 2 + (i % 2) : 1,
-        false,
-        pick([0xfdfaf8, 0x9aaabb, 0x707d8d, 0x334452, 0xe9d4bc, 0xffffff]),
-        i % 4 === 2,
-      ),
+      o: i % 3 === 0 ? vehicle(collection[4]) : car(i % 5 ? 2 + (i % 2) : 1, false, tint, false),
       d: -sign * pick([2.76, 6.46, 10.02]),
       v: sign * rand(10, 20),
       sign,
     })
   }
-  for (let i = 0; i < 14; i++)
+  for (let i = 0; i < names.length; i++)
     g.npcs.push({
-      ...person(1 + (i % 5)),
+      ...person(i + 1),
       id: i,
-      name: names[i % 10],
+      name: names[i],
       v: pick([0, 1, -1.22, 1.3, -1.44, 1.13]),
     })
   for (let id of [4, 1]) g.rivals.push({ o: car(id) })
@@ -371,6 +415,7 @@ export function enterPitch(venue) {
   if (g.driving) toggleCar()
   if (g.driving) return
   g.tour = venue
+  resetWalker(g)
   g.talk = null
   g.hero.root.position.set(g.tour.x + 1.9, 0.03, g.tour.z + 21)
   g.cam = g.pitch = g.jump = g.fall = g.yaw = 0
@@ -413,14 +458,59 @@ export function startJob(type) {
     toast('Deliver the parcel to ' + (forward ? 'Chowpatty' : 'Nariman Point'), 5)
   }
 }
-export function toggleCar() {
+export function visitLot() {
+  cancel()
+  spawn()
+  toggleCar()
+  g.hero.root.position.copy(lot)
+  g.road = project(lot)
+  g.near = walls.filter((b) => dist(lot, b) < b.r + 38)
+  g.nearCenter = lot.clone()
+  g.angle = -g.auto.rotation.y
+  g.yaw = lotYaw
+  g.pitch = -0.06
+  g.hero.root.rotation.y = -lotYaw
+  toast('My Garage  /  Press E by a Corvette or the Harley in bay 06')
+}
+export function returnCar(i) {
+  const car = g.collection[i]
+  if (!car?.userData.spec.top) return
+  if (g.driving && g.auto === car) {
+    clearBoarding(g)
+    g.speed = 0
+    toggleCar()
+  }
+  parkAtHome(car)
+  if (car === g.auto) g.angle = -car.rotation.y
+  toast(car.userData.spec.name + ' returned to bay 0' + (i + 1))
+}
+function exitPoint() {
+  const gap = g.auto.userData.spec?.bike ? 1 : 1.91
+  let p = g.auto.position.clone().addScaledVector(right(g.angle), -gap)
+  if (collide(p, 0.46, g.near) || project(p).d < shore(g.road.s) + 0.55)
+    p = g.auto.position.clone().addScaledVector(right(g.angle), gap)
+  contact(g, p, 0.37)
+  p.y = ground(p, project(p))
+  return p
+}
+export function toggleCar(animate = false) {
+  if (g.boarding) return
   if (g.driving) {
     if (abs(g.speed) > 4) {
       toast('Slow down to step out')
       return
     }
     g.speed = 0
+    if (animate) {
+      if (g.race) {
+        cancel()
+        toast('Race left')
+      }
+      board(g, false, exitPoint())
+      return
+    }
     g.driving = false
+    resetWalker(g)
     g.boosting = false
     g.weapon = 0
     g.hero.root.visible = true
@@ -428,20 +518,22 @@ export function toggleCar() {
     g.pitch = 0
     g.look = 0
     g.cam = 0
-    let p = g.auto.position.clone().addScaledVector(right(g.angle), -1.91)
-    if (collide(p, 0.46, g.near) || project(p).d < shore(g.road.s) + 0.55)
-      p = g.auto.position.clone().addScaledVector(right(g.angle), 1.91)
-    g.hero.root.position.copy(p)
+    g.hero.root.position.copy(exitPoint())
     g.hero.root.rotation.y = -g.angle
     g.walking = 0
     if (g.race) {
       cancel()
       toast('Race left')
     }
-  } else if (dist(g.auto.position, playerPos()) < 4.6) {
+  } else if (closest(g, playerPos()) || dist(g.auto.position, playerPos()) < 4.6) {
+    const foot = playerPos().clone()
+    activate(g, closest(g, playerPos()) || g.auto)
     g.driving = true
-    g.hero.root.visible = false
+    if (g.notice?.startsWith('My Garage')) g.until = 0
     g.weapon = 0
+    resetWalker(g)
+    if (animate) board(g, true, foot)
+    else seatDriver(g)
     g.yaw = g.angle
     g.pitch = 0
     g.aim = false
@@ -462,7 +554,7 @@ export function rescue() {
     health = g.health,
     heat = g.heat,
     boost = g.boost
-  spawn(s, sign)
+  spawn(s, sign, true)
   g.health = health
   g.heat = heat
   g.boost = boost
@@ -477,30 +569,31 @@ function hurt(n) {
   effect('hit')
 }
 function crime(n = 8) {
-  if (!g.heat) g.policeS = clamp(g.road.s - 42, 0, end)
-  g.heat = clamp(g.heat + n, 0, 36)
+  report(g, n)
 }
 export function reload() {
-  if (!g.driving && g.weapon && !g.reload && g.ammo[g.weapon] < (g.weapon === 1 ? 12 : 30)) {
-    g.reload = g.weapon === 1 ? 1 : 1.42
+  if (!g.driving && g.weapon && !g.reload && g.ammo[g.weapon] < capacity[g.weapon]) {
+    g.reload = [0, 1, 1.42, 2.25][g.weapon]
     effect('click')
   }
 }
 export function shoot() {
-  if (g.menu || g.driving || !g.weapon || g.cool > 0 || g.reload) return
+  if (g.menu || g.dying || g.driving || !g.weapon || g.cool > 0 || g.reload) return
   const id = g.weapon
   if (g.ammo[id] === 0) {
     reload()
     return
   }
   g.ammo[id]--
-  g.cool = id === 1 ? 0.27 : 0.104
+  g.cool = [0, 0.27, 0.104, 1.08][id]
   g.recoil = 0.116
   g.shake = 0.041
   effect('shot')
+  startle(g, playerPos())
   const ray = new T.Ray(camera.position.clone(), camera.getWorldDirection(V()))
-  let endpoint = ray.at(90, V()),
-    nearest = 90,
+  const range = id === 3 ? 230 : 90
+  let endpoint = ray.at(range, V()),
+    nearest = range,
     hit
   function test(p, r, cb) {
     let a = ray.intersectSphere(new T.Sphere(p, r), V())
@@ -527,10 +620,10 @@ export function shoot() {
         })
       if (dist(playerPos(), n.root.position) < 64) n.fear = 6
     }
-  if (g.cop.visible)
-    test(g.cop.position.clone().add(V(0, 0.8, 0)), 1.6, () => {
+  for (const unit of g.dispatch?.units || [])
+    test(unit.o.position.clone().add(V(0, 0.8, 0)), 1.6, () => {
       crime(7)
-      g.policeS = clamp(g.policeS - 35, 0, end)
+      unit.paused = 2.4
     })
   for (let c of g.traffic)
     if (c.o.visible)
@@ -541,11 +634,13 @@ export function shoot() {
   const gallery = g.job?.type === 'gallery'
   if (!gallery) crime(4)
   if (hit) hit()
-  let a = g.hero.root.position
-    .clone()
-    .addScaledVector(right(g.yaw), 0.24)
-    .addScaledVector(dir(g.yaw), 0.8)
-    .add(V(0, 1.36, 0))
+  let a =
+    g.hero.muzzle?.clone() ||
+    g.hero.root.position
+      .clone()
+      .addScaledVector(right(g.yaw), 0.24)
+      .addScaledVector(dir(g.yaw), 0.8)
+      .add(V(0, 1.36, 0))
   let delta = endpoint.clone().sub(a)
   g.trace.position.copy(a).lerp(endpoint, 0.5)
   g.trace.scale.y = delta.length()
@@ -555,7 +650,7 @@ export function shoot() {
 }
 function bound(v, car) {
   let t = project(v),
-    rad = car ? 1.18 : 0.34
+    rad = car ? (g.auto.userData.spec?.bike ? 0.47 : 1.18) : 0.34
   let left = shore(t.s) + rad + 0.97,
     rightLimit = t.s > 3280 ? 225 : 400
   if (t.s < 3 || t.s > end - 3 || t.d < left || t.d > rightLimit) {
@@ -571,6 +666,7 @@ function floorHeight(s, d) {
   return d < -12.32 ? 0.165 : d > 17.4 ? -0.066 : d > 12.34 ? 0.1 : abs(d) < 0.8 ? 0.25 : 0.013
 }
 function ground(p, t) {
+  if (onLot(p)) return 0.125
   const v = insideVenue(p)
   if (!v) return floorHeight(t.s, t.d)
   if (abs(p.x - v.x) < 2 && abs(p.z - v.z) < 11) return 0.117
@@ -582,22 +678,32 @@ function drive(dt, p) {
     steer = +down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft')
   let speed = abs(g.speed),
     drift = down('Space'),
-    limit = cars[save.vehicle].top + save.level * 3
+    spec = g.auto.userData.spec || cars[save.vehicle],
+    bike = spec.bike,
+    limit = spec.top + save.level * 3
+  if (drift && g.auto.userData.spec) {
+    a = brake = 0
+  }
   g.boosting = down('ShiftLeft', 'ShiftRight') && a && g.boost > (g.boosting ? 0.03 : 5) && g.speed > 2
   g.boost = clamp(g.boost + (g.boosting ? -21 : 4.4) * dt, 0, 100)
   g.slide = !!(drift && speed > 8)
   g.accel = a
   const previous = g.speed
-  const acceleration = (cars[save.vehicle].accel + save.level * 1.12) * (1 - (0.58 * speed) / limit)
+  const acceleration = (spec.accel + save.level * 1.12) * (1 - (0.58 * speed) / limit)
   if (a) g.speed += dt * (g.speed < 0 ? 24 : acceleration + (g.boosting ? 14 : 0))
   if (brake) g.speed -= dt * (g.speed > 0 ? 24 : 7.1)
   if ((!a && !brake) || drift) g.speed = toward(g.speed, 0, dt * ((drift ? 14 : 2.3) + speed * 0.066))
   let cap = limit + (g.boosting ? 14 : 0)
   if (abs(g.road.d) > 12.34) cap = abs(g.road.d) < 17.4 ? 12 : 26
   if (abs(g.road.d) < 0.82) cap = 14
-  g.speed = clamp(g.speed, -12, max(cap, previous - (cap < 28 ? 34 : 9) * dt))
+  g.speed = clamp(g.speed, bike ? -3 : -12, max(cap, previous - (cap < 28 ? 34 : 9) * dt))
   g.steer = mix(g.steer, steer, 1 - Math.exp(-dt * 10))
-  g.angle += g.steer * dt * clamp(g.speed / 5, -1, 1) * (1.72 / (1 + speed * 0.032)) * (drift ? 1.68 : 1)
+  g.angle +=
+    g.steer *
+    dt *
+    clamp(g.speed / 5, -1, 1) *
+    ((bike ? 2.04 : 1.72) / (1 + speed * 0.032)) *
+    (drift ? 1.68 : 1)
   let offset = angle(g.angle, g.road.h),
     side = 1
   if (abs(offset) > PI / 2) {
@@ -612,9 +718,10 @@ function drive(dt, p) {
   p.addScaledVector(dir(g.angle), g.speed * dt)
   let hit = bound(p, true)
   for (let i of [-1, 1]) {
-    let a = p.clone().addScaledVector(dir(g.angle), i * 1.18),
-      b = a.clone()
-    if (collide(b, 1.02, g.near)) {
+    let a = p.clone().addScaledVector(dir(g.angle), i * (bike ? 0.64 : 1.18)),
+      b = a.clone(),
+      radius = bike ? 0.44 : 1.02
+    if (collide(b, radius, g.near) || contact(g, b, radius)) {
       p.add(b.sub(a))
       hit = true
     }
@@ -625,40 +732,33 @@ function drive(dt, p) {
   }
   let t = project(p)
   p.y = mix(p.y, ground(p, t), min(1, dt * 16))
-  for (let wheel of g.auto.userData.wheels) wheel.rotation.x -= (g.speed * dt) / 0.363
-  g.auto.rotation.set((brake - a) * 0.008, -g.angle, g.steer * min(speed / 1000, 0.043), 'YXZ')
+  for (let wheel of g.auto.userData.wheels)
+    wheel.rotation.x -= (g.speed * dt) / (g.auto.userData.spec ? wheel.parent.position.y : 0.363)
+  for (const pivot of g.auto.userData.front || []) pivot.rotation.y = -g.steer * 0.52
+  g.hero.steerDriver(g.steer)
+  const roll = bike
+    ? mix(g.auto.rotation.z, -g.steer * min(speed * 0.035, 0.47), 1 - Math.exp(-dt * 7))
+    : g.steer * min(speed / 1000, 0.043)
+  g.auto.rotation.set((brake - a) * 0.008, -g.angle, roll, 'YXZ')
   g.auto.userData.lamps.color.set(brake || drift ? 0xffc2a3 : 0xff2814)
   if (g.look <= 0) g.yaw += angle(g.yaw, g.angle) * min(1, dt * 6.75)
 }
-function walk(dt, p) {
-  let forward = +down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'),
-    side = +down('KeyD') - down('KeyA')
-  g.yaw += (+down('ArrowRight') - down('ArrowLeft')) * dt * 1.92
-  let v = dir(g.yaw).multiplyScalar(forward).addScaledVector(right(g.yaw), side).normalize()
-  let run = down('ShiftLeft', 'ShiftRight') && !g.aim
-  g.walking = v.length() * (run ? 6 : 2.12)
-  p.addScaledVector(v, g.walking * dt)
-  if (g.walking && floor(g.time * (run ? 3.5 : 2.1)) !== floor((g.time - dt) * (run ? 3.5 : 2.1)) && !g.jump)
-    effect('step')
-  if (g.weapon || g.walking) {
-    let h = g.weapon ? g.yaw : atan2(v.x, -v.z)
-    g.hero.root.rotation.y += angle(g.hero.root.rotation.y, -h) * min(1, dt * (g.weapon ? 26 : 14))
-  }
+function resolveFoot(p) {
   collide(p, 0.36, g.near)
   bound(p, false)
-  let r = g.auto.position.clone().sub(p)
-  if (r.length() < 1.5) p.addScaledVector(r.normalize(), r.length() - 1.52)
-  g.fall -= dt * 14
-  g.jump = max(0, g.jump + dt * g.fall)
-  if (!g.jump) g.fall = 0
-  let t = project(p)
-  p.y = ground(p, t) + g.jump
-  g.hero.animate(dt, g.walking, g.weapon, g.pitch, g.recoil)
+  contact(g, p, 0.36)
+  return ground(p, project(p))
+}
+function walk(dt, p) {
+  const run = stepWalker(g, dt, down, resolveFoot)
+  if (g.walking && floor(g.time * (run ? 3.5 : 2.1)) !== floor((g.time - dt) * (run ? 3.5 : 2.1)) && !g.jump)
+    effect('step')
 }
 function population(dt, p) {
   let { s, d } = g.road
   g.talk = null
-  for (let [i, n] of g.npcs.entries()) {
+  const visible = []
+  for (let n of g.npcs) {
     if (g.tour) {
       n.root.visible = false
       continue
@@ -684,7 +784,13 @@ function population(dt, p) {
       v = 0
       n.s -= n.v * dt
     }
-    if (l < 64) n.animate(dt, abs(v))
+    if (l > 83) {
+      n.root.visible = false
+      continue
+    }
+    n.distance = l
+    n.speed = abs(v)
+    visible.push(n)
     if (l < 1.3 && g.driving && abs(g.speed) > 3) {
       n.out = 10
       crime(13)
@@ -692,6 +798,12 @@ function population(dt, p) {
       effect('hit')
     }
     if (l < 9 && g.driving && abs(g.speed) > 9) n.fear = 3
+  }
+  visible.sort((a, b) => a.distance - b.distance)
+  for (const [i, n] of visible.entries()) {
+    n.full =
+      g.driving && save.quality === 0 ? i < 2 && n.distance < 13 : i < 4 && n.distance < (n.full ? 26 : 22)
+    n.animate(dt, n.speed, n.full)
   }
   for (let c of g.traffic) {
     if (abs(c.s - s) > 284) {
@@ -706,14 +818,19 @@ function population(dt, p) {
     else c.s += c.v * dt
     c.cool -= dt
     let q = cn(c.s, c.d)
-    c.o.visible = c.s > 2 && c.s < end - 2 && abs(d) < 250
+    c.o.visible = c.s > 2 && c.s < end - 2 && abs(d) < 250 && (save.quality !== 0 || abs(c.s - s) < 155)
     if (!c.o.visible) continue
     if (abs(q.h - g.road.h) < 0.1 && dist(q, p) < 4.4 && abs(g.speed) < 3 && c.cool <= 0) {
       c.s -= c.v * dt
       if (dist(q, p) < 3) c.s -= c.sign * 2
     }
     carPose(c.o, q, c.sign)
-    if (dist(q, p) < (g.driving ? 2.54 : 1.2) && c.cool <= 0) {
+    if (c.o.userData.spec) {
+      level(c.o, p, !!night.value)
+      if (c.o.userData.near.visible && c.pause <= 0)
+        for (const wheel of c.o.userData.wheels) wheel.rotation.x -= (abs(c.v) * dt) / wheel.parent.position.y
+    }
+    if (dist(q, p) < (g.driving ? (g.auto.userData.spec?.bike ? 1.68 : 2.54) : 1.2) && c.cool <= 0) {
       let relative = abs(g.speed * cos(g.angle - q.h) - c.v)
       if (relative > 4) hurt(clamp(relative * 0.41, 4, 21))
       g.speed *= 0.54
@@ -722,18 +839,8 @@ function population(dt, p) {
       p.addScaledVector(right(q.h), d < c.d ? -0.92 : 0.92)
     }
   }
-  g.cop.visible = g.heat > 0
-  if (g.heat) {
-    let ds = s - g.policeS
-    g.policeS += clamp(ds, -31 * dt, 31 * dt)
-    let q = cn(g.policeS, clamp(d, -10.7, 10.7))
-    carPose(g.cop, q, ds > 0 ? 1 : -1)
-    for (let [i, a] of g.cop.userData.flash.entries())
-      a.color.set(floor(g.time * 7) % 2 === i ? (i ? 0xff3114 : 0x117aff) : 0xffffff)
-    if (dist(p, q) < 6) hurt(14)
-    g.heat = max(0, g.heat - dt * (abs(ds) > 50 || abs(d) > 24 ? 2.8 : 0.72))
-    if (!g.heat) toast('Pursuit escaped')
-  }
+  pursuit(g, dt, p, hurt, toast)
+  updatePets(g, dt)
 }
 function objectives(dt) {
   let r = g.race,
@@ -797,16 +904,35 @@ export function frame(dt) {
   g.cool -= dt
   g.recoil = max(0, g.recoil - dt * 0.77)
   g.shake = max(0, g.shake - dt)
+  if (g.dying) {
+    g.dying -= dt
+    g.hero.animate(dt, 'Crouch Death', 1, g)
+    if (g.dying <= 0) defeat()
+    return
+  }
   if (g.reload > 0) {
     g.reload -= dt
     if (g.reload <= 0) {
       g.reload = 0
-      g.ammo[g.weapon] = g.weapon === 1 ? 12 : 30
+      g.ammo[g.weapon] = capacity[g.weapon]
       effect('click')
     }
   }
   if (g.recoil < 0.078) g.trace.visible = false
   if (g.firing) shoot()
+  if (g.boarding) {
+    const m = g.boarding
+    if (stepBoarding(g, dt)) {
+      if (!m.enter) toggleCar()
+      else if (m.bike && onLot(g.auto.position))
+        toast('Sportster  /  Roll forward, then turn left past the taxi', 4)
+    } else {
+      population(dt, g.auto.position)
+      objectives(dt)
+      if (g.health <= 0) defeat()
+      return
+    }
+  }
   const p = playerPos()
   if (!g.nearCenter || dist(g.nearCenter, p) > 9) {
     g.near = walls.filter((b) => dist(p, b) < b.r + 38)
@@ -819,19 +945,31 @@ export function frame(dt) {
   if (venue && venue !== g.tour && !g.job && !g.race) toast(venue.name + ' Stadium', 2)
   g.tour = venue
   g.road = project(p)
+  if (g.auto !== g.fleet[save.vehicle])
+    g.fleet[save.vehicle].visible = dist(p, g.fleet[save.vehicle].position) < 160
+  for (const car of g.collection) level(car, p, !!night.value, car === g.auto && g.driving)
   population(dt, p)
   objectives(dt)
   if (g.health <= 0) {
-    let busted = g.heat > 0
-    spawn(clamp(g.road.s, 36, end - 36))
-    finish(
-      false,
-      busted ? 'Busted' : 'Wrecked',
-      busted ? 'Police fine' : 'Repairs at the garage',
-      -min(500, save.cash),
-    )
+    if (g.driving) defeat()
+    else {
+      g.dying = 2.37
+      g.flight = null
+      g.aim = g.firing = false
+      g.weapon = g.reload = 0
+    }
   }
   if (!g.heat && g.damage < -4) g.health = min(100, g.health + dt * 2)
+}
+function defeat() {
+  let busted = g.heat > 0
+  spawn(clamp(g.road.s, 36, end - 36))
+  finish(
+    false,
+    busted ? 'Busted' : 'Wrecked',
+    busted ? 'Police fine' : 'Repairs at the garage',
+    -min(500, save.cash),
+  )
 }
 export function view(dt) {
   let p = playerPos(),
@@ -869,26 +1007,35 @@ export function view(dt) {
       y = 174
     }
   } else if (g.driving) {
+    const bike = g.auto.userData.spec?.bike
     let q = abs(g.speed) / 52
     fov = 58 + q * 8 + (g.boosting ? 5 : 0)
-    if (cam === 1) {
-      y = 1.43
-      z = 1.29
-      look.addScaledVector(dir(yaw), 19).y += 0.54
+    if (onLot(p) && cam === 0) {
+      y = 4.25
+      z = -3.55
+      look.addScaledVector(dir(yaw), 2.3).y += 0.68
+    } else if (cam === 1) {
+      y = bike ? 1.385 : 1.43
+      z = bike ? 0.025 : 1.29
+      if (bike) fov = 84 + q * 4
+      look.addScaledVector(dir(yaw), 19).y += bike ? -3.1 : 0.54
     } else {
-      y = 3.03 + q * 0.39
-      z = -7.05 - q * 0.85
-      look.addScaledVector(dir(yaw), 6).y += 1.06
+      y = (bike ? 2.55 : 3.03) + q * 0.39
+      z = (bike ? -4.85 : -7.05) - q * 0.85
+      look.addScaledVector(dir(yaw), bike ? 4 : 6).y += bike ? 1.12 : 1.06
     }
   } else {
-    x = g.weapon ? 0.54 : 0.45
-    y = g.weapon ? 1.62 : 1.64
+    x = g.weapon === 3 ? (g.aim ? 0.57 : 0.72) : g.weapon ? 0.54 : 0.45
+    const height = g.prone || g.proneTime > 0.6 ? 0.56 : g.crouched ? 1.12 : 1.64
+    g.eyeHeight = mix(g.eyeHeight || 1.64, height, min(1, dt * 9))
+    y = g.eyeHeight + (g.weapon === 3 && !g.aim ? 0.22 : 0)
     z = g.weapon ? (g.aim ? -1.07 : -1.84) : -3.34
-    fov = g.aim ? 42 : 59
+    fov = g.aim ? (g.weapon === 3 ? 30 : 42) : 59
   }
   let eye = p.clone().addScaledVector(right(yaw), x).addScaledVector(dir(yaw), z)
+  if (g.driving && cam === 0 && onLot(p) && !menu) lotCamera(eye)
   if (!g.driving && cam !== 2 && !menu && g.menu !== 'garage') {
-    eye.y = p.y + y + z * sin(pitch)
+    eye.y = p.y + max(0.24, y + z * sin(pitch))
     let o = p.clone().setY(eye.y)
     const nearbyWalls = g.near.filter((b) => b.pts || b.r > 20)
     for (let t = 0.18; t <= 1; t += 0.09) {
@@ -901,9 +1048,21 @@ export function view(dt) {
     look.copy(eye).addScaledVector(dir(yaw), 10)
     look.y += 10 * Math.tan(pitch + (g.weapon ? 0 : -0.108) + g.recoil * 0.23)
   } else eye.y += y
+  const rider = !menu && !g.menu && g.driving && g.auto.userData.spec?.bike && cam === 1
+  camera.near = rider ? 0.26 : 0.09
+  if (rider) {
+    // Follow the rider through a lean, keeping the road horizon level.
+    eye.copy(g.auto.localToWorld(V(0, 1.385, -0.035)))
+    const facing = g.angle + clamp(angle(g.angle, yaw), -1.05, 1.05)
+    look.copy(eye).addScaledVector(dir(facing), 19)
+    look.y -= 4.65
+  }
   if (g.shake > 0 && g.started) eye.add(V(rand(-1, 1), rand(-1, 1), 0).multiplyScalar(g.shake * 0.35))
-  camera.position.copy(eye)
-  camera.lookAt(look)
+  if (g.boarding) boardingCamera(g, eye, look)
+  else {
+    camera.position.copy(eye)
+    camera.lookAt(look)
+  }
   camera.fov = mix(camera.fov, fov, dt ? min(1, dt * 9) : 1)
   camera.updateProjectionMatrix()
   g.headlights.visible = !!night.value

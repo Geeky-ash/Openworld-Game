@@ -151,8 +151,12 @@ export function flush() {
   }
   chunks.clear()
 }
-export function cull(p) {
-  for (let b of instances) b.o.visible = (b.x - p.x) ** 2 + (b.z - p.z) ** 2 < b.r * b.r
+export function cull(p, quality = 1) {
+  const distance = quality === 0 ? 0.52 : quality === 1 ? 0.84 : 1
+  for (const b of instances) {
+    const r = 68 + (b.r - 68) * distance
+    b.o.visible = (b.x - p.x) ** 2 + (b.z - p.z) ** 2 < r * r
+  }
 }
 export class Surface {
   constructor() {

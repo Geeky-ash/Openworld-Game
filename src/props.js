@@ -275,7 +275,7 @@ export function props() {
   }
   for (let s = 16; s < end; s += rand(9, 23)) {
     if (map.joins.some((v) => abs(v - s) < 12)) continue
-    let p = route(s, 14.85)
+    let p = route(s > 1593 && s < 1609 ? 1612 : s, 14.85)
     if (rand() < 0.28) palm(p, rand(8, 13))
     else tree(p, rand(5, 10))
   }

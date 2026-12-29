@@ -140,7 +140,7 @@ h1 span:after {
 nav {
   margin-top: calc(4.2 * var(--u));
   margin-left: 1.1vw;
-  width: calc(22 * var(--u));
+  width: calc(26 * var(--u));
 }
 button {
   cursor: pointer;
@@ -286,6 +286,16 @@ section p {
 .map section,
 .help section {
   width: min(68vw, 860px);
+  font-size: min(1em, 1.94vh);
+  margin: auto 0;
+  padding: 2vh 0;
+}
+.help .row {
+  padding: 0.26em 0;
+}
+.help .setting,
+.help .back {
+  margin-top: 0.95em;
 }
 .map,
 .help {
@@ -659,4 +669,73 @@ kbd:not(:first-child) {
 }
 .fleet small {
   font-size: 0.77em;
+}
+#practice #status,
+#practice #exit {
+  position: absolute;
+  top: 4vh;
+  background: #071018de;
+  border-radius: 6px;
+  color: white;
+  box-shadow: 0 4px 15px #0002;
+}
+#practice #status {
+  left: 3vw;
+  padding: 14px 20px;
+  border-left: 4px solid var(--gold);
+}
+#practice #status small {
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.17em;
+  display: block;
+}
+#practice #status strong {
+  display: block;
+  font-size: clamp(23px, 2.5vw, 39px);
+  margin-top: 7px;
+}
+#practice #exit {
+  right: 3vw;
+  pointer-events: auto;
+  padding: 12px 18px;
+  font-size: 16px;
+}
+#practice #exit:hover {
+  color: var(--gold);
+}
+#practice #hints {
+  position: absolute;
+  width: max-content;
+  max-width: 95vw;
+  text-align: center;
+  white-space: normal;
+  font-size: 15px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.screen.credits {
+  bottom: 0;
+  left: 0;
+  color: white;
+  font-size: inherit;
+}
+.screen.credits section {
+  width: min(640px, 90vw);
+}
+.screen.credits details {
+  background: #142438da;
+  margin: 5px 0;
+  padding: 0.72em 1em;
+  border-left: 3px solid var(--gold);
+}
+.screen.credits summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.screen.credits pre {
+  font: 0.85em/1.45 Arial;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #dae8ec;
 }

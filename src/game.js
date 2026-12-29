@@ -1,3 +1,9 @@
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { buildLot, closest } from './motors'
+import { scenery } from './scenery'
+import { pets } from './animals'
+import { jump } from './leonard'
+import { practice } from './practice'
 import { T, V, scene, camera, flush, cull, dist, clamp, abs, PI, max, min, right, route } from './base'
 import { load, carColor } from './models'
 import { coast, sunlight, lightFrame, night } from './coast'
@@ -7,10 +13,13 @@ import {
   setup,
   g,
   keys,
+  down,
   persist,
   spawn,
   toast,
   toggleCar,
+  visitLot,
+  returnCar,
   rescue,
   selectCar,
   race,
@@ -44,6 +53,8 @@ function resize() {
     w = innerWidth,
     q = g.save.quality
   renderer.shadowMap.enabled = q !== 0
+  renderer.shadowMap.autoUpdate = q === 2 || location.hash.startsWith('#training')
+  renderer.shadowMap.needsUpdate = true
   renderer.setPixelRatio(min(devicePixelRatio, [0.76, 1, 1.5][q], [810, 1080, 1440][q] / h))
   renderer.setSize(w, h, false)
   camera.aspect = w / h
@@ -80,6 +91,11 @@ function action(act) {
   if (!ready) return
   unlock(g.save.sound)
   effect('click')
+  if (act === 'training') {
+    location.hash = 'training'
+    location.reload()
+    return
+  }
   if (act === 'free') {
     cancel()
     spawn()
@@ -114,6 +130,12 @@ function action(act) {
   } else if (act === 'fullscreen') {
     if (document.fullscreenElement) document.exitFullscreen()
     else document.documentElement.requestFullscreen().catch(() => {})
+  } else if (act === 'mygarage') {
+    visitLot()
+    resume()
+  } else if (act.startsWith('park-')) {
+    returnCar(+act.slice(5))
+    resume()
   } else if (act.startsWith('race')) {
     race(+act.slice(4))
     resume()
@@ -172,17 +194,27 @@ function keydown(e) {
     return
   }
   if (['Space', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(k)) e.preventDefault()
+  if (g.dying) return
   keys.add(k)
-  if (e.repeat) return
+  if (e.repeat || g.boarding) return
+  if (k === 'KeyE' && !g.tour && (g.driving || (!g.talk && closest(g, playerPos())))) {
+    toggleCar(true)
+    if (g.boarding && !g.boarding.enter) lock()
+    return
+  }
   if (k === 'KeyF') {
-    toggleCar()
-    if (!g.driving) lock()
+    toggleCar(true)
+    if (g.boarding && !g.boarding.enter) lock()
+    return
   }
   if (k === 'KeyH' && g.driving) effect('horn')
   if (k === 'KeyX') rescue()
-  if (k === 'KeyC') {
+  if ((g.driving && k === 'KeyC') || (!g.driving && k === 'KeyV')) {
     g.cam = g.driving ? (g.cam + 1) % 3 : g.cam === 2 ? 0 : 2
-    toast(['Chase camera', 'Bonnet camera', 'Aerial camera'][g.cam], 1.35)
+    toast(
+      ['Chase camera', g.auto.userData.spec?.bike ? 'Rider camera' : 'Bonnet camera', 'Aerial camera'][g.cam],
+      1.35,
+    )
   }
   if (k === 'KeyN') sunlight(!night.value)
   if (k === 'KeyM') menu('map')
@@ -196,14 +228,30 @@ function keydown(e) {
     }
   }
   if (!g.driving) {
+    if (k === 'KeyZ' && !g.flight) {
+      g.prone = !g.prone
+      g.crouched = true
+      g.standing = 0
+    }
+    if (k === 'KeyC' && !g.flight) {
+      if (g.prone || g.proneTime) g.prone = false
+      else {
+        g.crouched = !g.crouched
+        g.standing = !g.crouched && g.weapon === 3 ? 1.1 : 0
+      }
+    }
+    if (k === 'KeyH') {
+      g.injured = !g.injured
+      toast(g.injured ? 'Injured run on' : 'Injured run off', 1.3)
+    }
     if (k === 'KeyE' && g.tour) returnToCar()
     else if (k === 'KeyE' && g.talk) {
       g.speaker = g.talk
       menu('talk')
     }
-    if (k === 'Space' && g.jump <= 0) g.fall = 5.3
+    if (k === 'Space') jump(g, down)
     if (k === 'KeyR') reload()
-    if (['Digit1', 'Digit2', 'KeyQ'].includes(k)) {
+    if (['Digit1', 'Digit2', 'Digit3', 'KeyQ'].includes(k)) {
       g.weapon = k === 'KeyQ' ? 0 : +k.slice(-1)
       g.reload = 0
       g.cam = 0
@@ -237,7 +285,7 @@ function initInput() {
     lock()
     if (!g.driving && g.weapon) {
       if (e.button === 0) {
-        g.firing = true
+        g.firing = g.weapon !== 3
         shoot()
       }
       if (e.button === 2) g.aim = true
@@ -248,7 +296,7 @@ function initInput() {
     if (e.button === 2) g.aim = false
   })
   addEventListener('mousemove', (e) => {
-    if (g.menu || (!locked && !e.buttons)) return
+    if (g.menu || g.boarding || (!locked && !e.buttons)) return
     g.yaw += clamp(e.movementX, -180, 180) * (g.aim ? 0.0016 : 0.0032)
     if (!g.driving) g.pitch = clamp(g.pitch - e.movementY * (g.aim ? 0.0015 : 0.0027), -0.74, 0.61)
     g.look = 1.15
@@ -269,11 +317,13 @@ function update(now) {
   if (!g.menu || dirty) {
     let p = playerPos()
     if (dirty || g.time > refresh) {
-      cull(p)
+      cull(p, g.save.quality)
       refresh = g.time + 0.16
     }
     view(dirty ? 0 : dt)
     lightFrame(p, g.time)
+    if (g.save.quality === 1 && (dirty || renderer.info.render.frame % 2 === 0))
+      renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
     dirty = false
   }
@@ -291,14 +341,18 @@ async function main() {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   resize()
+  if (['#training', '#training-verify'].includes(location.hash)) return practice(renderer, canvas, ui)
   await load()
+  g.pets = await pets(new GLTFLoader())
   coast()
   city()
   props()
+  await scenery(new GLTFLoader())
+  await buildLot(g)
   flush()
   setup()
   view(0)
-  cull(playerPos())
+  cull(playerPos(), g.save.quality)
   lightFrame(playerPos(), 0)
   renderer.render(scene, camera)
   await document.fonts.ready
@@ -306,7 +360,21 @@ async function main() {
   ready = true
   show()
   if (location.hash === '#verify')
-    window.verify = { g, action, frame, view, renderer, setup, playerPos, spawn, route, race, menu }
+    window.verify = {
+      camera,
+      scene,
+      g,
+      action,
+      frame,
+      view,
+      renderer,
+      setup,
+      playerPos,
+      spawn,
+      route,
+      race,
+      menu,
+    }
   requestAnimationFrame(update)
 }
 main().catch((err) => {

@@ -4,3 +4,6 @@ checks/
 __pycache__/
 *.zip
 *.lnk
+# Local Mixamo source files and standalone character export
+/public/models/character/*.fbx
+/assets/leonard.glb

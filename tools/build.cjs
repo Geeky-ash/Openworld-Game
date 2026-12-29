@@ -7,7 +7,7 @@ const code = esbuild.buildSync({
   bundle: true,
   minify: true,
   target: 'chrome108',
-  loader: { '.jpg': 'dataurl', '.glb': 'dataurl', '.ttf': 'dataurl' },
+  loader: { '.txt': 'text', '.jpg': 'dataurl', '.glb': 'dataurl', '.ttf': 'dataurl' },
 }).outputFiles[0].text
 const html = fs
   .readFileSync('src/page.html', 'utf8')
@@ -20,7 +20,12 @@ const html = fs
       ),
   )
   .replace('/*main*/', () => code.replace(/<\/script/gi, '<\\/script'))
-const credits = ['CREDITS.md', 'assets/three-LICENSE.txt', 'assets/barlow-OFL.txt']
+const credits = [
+  'CREDITS.md',
+  'assets/three-LICENSE.txt',
+  'assets/meshoptimizer-LICENSE.md',
+  'assets/barlow-OFL.txt',
+]
   .map((file) => fs.readFileSync(file, 'utf8'))
   .join('\n\n')
 fs.writeFileSync(

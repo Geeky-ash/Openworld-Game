@@ -25,7 +25,7 @@
   <a href="#development">Development</a>
 </p>
 
-> **Development preview** · The gallery shows the next build, which adds Leonard, four drivable Corvettes, My Garage, street animals and new equipment. The GitHub download contains the original game.
+> **New in Free Roam** · Press **M → My Garage** to drive one of four Corvettes or ride the Harley-Davidson Sportster in bay 06. Leonard now opens the car door and climbs in, or swings a leg over the bike.
 
 ## Screenshots
 
@@ -39,7 +39,7 @@
 
 ## My Garage
 
-**In the preview build**, open Free Roam and press **M → My Garage**. The teal **P** marks the lot across the road from the Wankhede starting point.
+Open Free Roam and press **M → My Garage**. The teal **P** marks the lot across the road from the Wankhede starting point.
 
 | [![City map showing the My Garage stop near Wankhede](docs/screenshots/garage-map.jpg)](docs/screenshots/garage-map.jpg) | [![Leonard facing six marked parking spaces at My Garage](docs/screenshots/garage-bays.jpg)](docs/screenshots/garage-bays.jpg) |
 | --- | --- |
@@ -47,7 +47,7 @@
 
 Walk up to a Corvette and press **E** to get in. For the convertible pictured above, choose **bay 02**. Leonard sits behind the wheel and moves his hands as you steer. Use **WASD** to drive, **Space** to brake and **E** to get out. Turn left out of the bay to reach the driveway. Press **N** for night driving with headlights.
 
-Open **G → My Garage → Return to assigned space** and select a Corvette to send it home. Returning the car you are driving leaves you on foot.
+Open **G → My Garage → Return to assigned space** and select a Corvette or the Harley to send it home. Returning your active vehicle leaves you on foot.
 
 | [![Red Sting Ray 427 passing the waterfront buildings](docs/screenshots/sting-ray-427.jpg)](docs/screenshots/sting-ray-427.jpg) | [![Green number 64 Sting Ray parked next to the turquoise C1](docs/screenshots/sting-ray-64.jpg)](docs/screenshots/sting-ray-64.jpg) |
 | --- | --- |
@@ -55,7 +55,9 @@ Open **G → My Garage → Return to assigned space** and select a Corvette to s
 | [![Yellow Corvette Stingray by the sea at sunset](docs/screenshots/stingray.jpg)](docs/screenshots/stingray.jpg) | [![Harley-Davidson Sportster and yellow Canyon taxi in their marked spaces](docs/screenshots/sportster-and-taxi.jpg)](docs/screenshots/sportster-and-taxi.jpg) |
 | **04** · Corvette Stingray | **05 and 06** · Canyon taxi and Sportster |
 
-All four Corvettes are drivable. The Canyon ’75 Taxi also appears in traffic. The Harley-Davidson Sportster 1200 Custom is on display in bay 06.
+All four Corvettes are drivable. The Canyon ’75 Taxi also appears in traffic. The **Harley-Davidson Sportster 1200 Custom** is rideable in **bay 06**, beside the taxi. Press **E** or **F** to mount it. Roll forward a metre before turning left to clear the taxi. Use **WASD** to ride, **Space** to brake and **C** to cycle cameras. Stop and press **E** or **F** to dismount.
+
+Leonard opens the driver’s door, lowers himself into the seat and closes the door. To get out, slow down and press **E** or **F**. Wait for him to finish stepping out before walking.
 
 The covered cars remain parked scenery. Open **Credits** on the main menu and expand any vehicle to read its original licence. The three vintage Corvettes carry noncommercial, share-alike terms. [Read the vehicle credits](CREDITS.md#my-garage-and-taxi-traffic).
 
@@ -64,7 +66,7 @@ The covered cars remain parked scenery. Open **Credits** on the main menu and ex
 | [![Leonard with the scoped bolt-action rifle on Marine Drive](docs/screenshots/rifle.jpg)](docs/screenshots/rifle.jpg) | [![Leonard prone on Marine Drive](docs/screenshots/prone.jpg)](docs/screenshots/prone.jpg) |
 | **Leonard** · Bolt-action rifle | **Prone** · A lower viewpoint |
 
-In the preview, select **Movement practice** on Marine Drive’s main menu to test Leonard on a plain floor with one low platform. In **Free Roam**, stop the car and press **F** to use the same character. Click the scene for mouse look. Press **Esc** to release the pointer.
+Select **Movement practice** on Marine Drive’s main menu to test Leonard on a plain floor with one low platform. In **Free Roam**, stop the car and press **F** to use the same character. Click the scene for mouse look. Press **Esc** to release the pointer.
 
 | Input | Action |
 | --- | --- |
@@ -84,7 +86,7 @@ In the preview, select **Movement practice** on Marine Drive’s main menu to te
 | --- | --- |
 | **Shiba Inu** · By the kerb | **Tabby** · On the sea walk |
 
-In the preview, the waterfront has twelve pedestrians. Up to four nearby people use full detail, while the rest use simplified animated meshes. Two cats and two dogs roam the promenade. They move away from approaching cars and run when they hear gunfire. Look across the road for covered cars, jacarandas and shrubs, and along the sea wall for potted plants and mossy rocks.
+The waterfront has twelve pedestrians. Up to four nearby people use full detail, while the rest use simplified animated meshes. Two cats and two dogs roam the promenade. They move away from approaching cars and run when they hear gunfire. Look across the road for covered cars, jacarandas and shrubs, and along the sea wall for potted plants and mossy rocks.
 
 ## Free roam
 
@@ -126,7 +128,7 @@ Equip the pistol with <kbd>1</kbd> or the SMG with <kbd>2</kbd>. Hold the right 
 
 Firing in the street or hitting pedestrians triggers a police pursuit. Put distance between you and the police to lose the alert. Traffic collisions cost health. Getting caught or wrecking your car costs up to ₹500 in game cash.
 
-**Preview build** · Press **V** to change the camera on foot. Equip the five-round bolt-action rifle with **3** and click once per shot. Use **C** to crouch and hold **Shift** to crouch-run. Press **Z** to lie prone, then press it again to rise to a crouch.
+Press **V** to change the camera on foot. Equip the five-round bolt-action rifle with **3** and click once per shot. Use **C** to crouch and hold **Shift** to crouch-run. Press **Z** to lie prone, then press it again to rise to a crouch.
 
 Police arrive after 30, 20, 15, 10 or 6 seconds for one through five stars. Up to three patrol cars head for your last reported location. Move away from the incident and stay out of sight to lose one star every 12 seconds.
 
@@ -144,10 +146,11 @@ Police arrive after 30, 20, 15, 10 or 6 seconds for one through five stars. Up t
 
 ## Development
 
-The checked-in HTML is ready to play. To rebuild from source, install Node.js with npm and run these commands from the project root.
+The checked-in HTML is ready to play. A source rebuild requires Node.js, npm and a local `assets/leonard.glb`. To generate it, install FFmpeg, place the 19 original Mixamo FBXs in `public/models/character/` and run the commands below. Skip `npm run character` if you already have the character export. The tests use desktop Chrome.
 
 ```sh
 npm ci
+npm run character
 npm run build
 npm test
 ```
@@ -157,15 +160,13 @@ The build bundles the [Three.js and Web Audio code](https://github.com/Geeky-ash
 To package the game with this guide, its screenshots and the asset credits, run `python tools/release.py` with Python 3.
 
 <details>
-<summary><strong>Preview build · Asset preparation</strong></summary>
-
-These conversion scripts belong to the development build.
+<summary><strong>Asset preparation</strong></summary>
 
 The optimised vehicle copies live under `assets/motors/`. To regenerate them from the six original ZIPs in Downloads, run `node tools/vehicles.mjs c67 c60 c64 sting taxi bike`. Set `MODEL_DIR` for an alternate archive directory. The importer reads each ZIP without changing it.
 
 The local Leonard build uses `assets/leonard.glb`. To regenerate it with Node.js and FFmpeg, place the 19 original Mixamo FBXs under `public/models/character/` and run `npm run character` after installing dependencies. The source FBXs and standalone character export stay local. Playing the HTML requires neither.
 
-The development build includes optimised scenery and equipment in `assets`. To repeat their conversion with the original Poly Haven archives in Downloads, run `node tools/import-models.mjs bolt_action_rifle_7_62 service_pistol covered_car rock_moss_set_01 jacaranda_tree potted_plant_04 tree_small_02 searsia_lucida`. Set `MODEL_DIR` for a different source directory.
+The game includes optimised scenery and equipment in `assets`. To repeat their conversion with the original Poly Haven archives in Downloads, run `node tools/import-models.mjs bolt_action_rifle_7_62 service_pistol covered_car rock_moss_set_01 jacaranda_tree potted_plant_04 tree_small_02 searsia_lucida`. Set `MODEL_DIR` for a different source directory.
 
 </details>
 

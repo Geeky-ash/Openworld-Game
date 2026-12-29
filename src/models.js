@@ -20,28 +20,41 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import player from '../assets/player.glb'
-import man from '../assets/man-in-polo-shirt.glb'
-import lady from '../assets/woman-in-summer-dress.glb'
-import jogger from '../assets/woman-in-tracksuit.glb'
-import shirt from '../assets/man-in-flannel-shirt.glb'
-import cap from '../assets/man-in-shorts-and-cap.glb'
+import player from '../assets/leonard.glb'
+import { leonard, refreshSkin } from './leonard'
+import ped0 from '../build/people/man-in-polo-shirt.glb'
+import ped1 from '../build/people/woman-in-summer-dress.glb'
+import ped2 from '../build/people/woman-in-tracksuit.glb'
+import ped3 from '../build/people/man-in-flannel-shirt.glb'
+import ped4 from '../build/people/man-in-shorts-and-cap.glb'
+import ped5 from '../build/people/man-in-hoodie.glb'
+import ped6 from '../build/people/woman-in-denim-jacket.glb'
+import ped7 from '../build/people/man-with-backpack.glb'
+import ped8 from '../build/people/woman-in-dungarees.glb'
+import ped9 from '../build/people/woman-in-oversized-sweater.glb'
+import ped10 from '../build/people/older-man-in-cardigan.glb'
+import ped11 from '../build/people/woman-in-puffer-jacket.glb'
+const pedestrians = [ped0, ped1, ped2, ped3, ped4, ped5, ped6, ped7, ped8, ped9, ped10, ped11]
 import coupe from '../assets/white-sports-car.glb'
 import red from '../assets/red-sports-car.glb'
 import silver from '../assets/silver-sedan-car.glb'
 import sedan from '../assets/realistic-modern-car.glb'
 import tuner from '../assets/1990s-tuner-coupe.glb'
 import police from '../assets/black-and-white-police-car.glb'
+import pistol from '../assets/service_pistol.glb'
+import rifle from '../assets/bolt_action_rifle_7_62.glb'
+let guns
 const gl = new GLTFLoader()
 let people, autos
 export async function load() {
   let all = await Promise.all(
-    [player, man, lady, jogger, shirt, cap, coupe, red, silver, sedan, tuner, police].map((u) =>
+    [player, ...pedestrians, coupe, red, silver, sedan, tuner, police, pistol, rifle].map((u) =>
       gl.loadAsync(u),
     ),
   )
-  people = all.slice(0, 6)
-  autos = all.slice(6)
+  people = all.slice(0, 1 + pedestrians.length)
+  autos = all.slice(people.length, -2)
+  guns = all.slice(-2).map((a) => a.scene)
   for (let asset of all)
     asset.scene.traverse((m) => {
       if (m.isMesh) {
@@ -332,133 +345,78 @@ function gun() {
   barrel.position.set(0, 0.074, -0.136)
   barrel.rotation.x = PI / 2
   let clip = part(g, dark, 0.041, 0.145, 0.046, 0, -0.017, -0.123)
-  return { g, clip, barrel }
+  barrel.scale.y = 1.85
+  const [pistol, rifle] = guns
+  pistol.rotation.y = rifle.rotation.y = PI / 2
+  pistol.position.set(0, 0.008, 0)
+  rifle.position.set(0, 0.026, -0.29)
+  const rack = new T.Group()
+  rack.add(pistol, g, rifle)
+  const bolts = ['a', 'b'].map((k) => rifle.getObjectByName('bolt_action_rifle_7_62_bolt_' + k))
+  return {
+    g: rack,
+    select(id, cycle) {
+      rack.children.forEach((o, i) => (o.visible = id === i + 1))
+      for (const b of bolts) b.position.x = -0.237 - 0.085 * cycle
+    },
+  }
 }
 export function person(id) {
-  let asset = people[id],
-    a = clone(asset.scene),
+  const asset = people[id]
+  if (!id) return leonard(asset, scene, gun())
+  const a = clone(asset.scene),
     mixer = new T.AnimationMixer(a),
     actions = {},
-    root = new T.Group(),
-    item
+    root = new T.Group()
   a.rotation.y = PI
   root.add(a)
   scene.add(root)
   blob(root, 1.06, 1.06, 0.023)
-  for (let clip of asset.animations) {
-    let key = clip.name.toLowerCase()
-    if (!id) {
-      let track = clip.tracks.find((t) => t.name === 'Hips.position')
-      if (track) for (let i = 0; i < track.values.length; i += 3) track.values[i + 2] = 0
-    }
-    let act = mixer.clipAction(clip)
+  for (const clip of asset.animations) {
+    const key = clip.name.toLowerCase(),
+      act = mixer.clipAction(clip)
     act.play()
     act.weight = key === 'idle' ? 1 : 0
     actions[key] = act
   }
-  if (!id) {
-    item = gun()
-    root.add(item.g)
-    let shoe = std(0x141921),
-      sole = std(0xe0dbce)
-    for (let side of ['Left', 'Right']) {
-      let foot = a.getObjectByName(side + 'Foot'),
-        obj = new T.Group()
-      foot.add(obj)
-      obj.scale.setScalar(100)
-      part(obj, shoe, 0.154, 0.153, 0.343, 0, 0, 0, 0.045)
-      part(obj, sole, 0.154, 0.03, 0.347, 0, -0.068, 0, 0.012)
-      foot.userData.shoe = obj
-      let q = foot.getWorldQuaternion(new T.Quaternion()).invert(),
-        pos = foot.getWorldPosition(V())
-      obj.quaternion.copy(q)
-      obj.position
-        .copy(V(side === 'Left' ? -0.016 : 0.016, 0.084 - pos.y, -0.054))
-        .applyQuaternion(q)
-        .multiplyScalar(100)
-      part(obj, sole, 0.008, 0.018, 0.11, side === 'Left' ? -0.07 : 0.07, -0.01, 0.012, 0.004).rotation.x =
-        0.29
+  mixer.update(rand(0, 4))
+  const near = a.getObjectByName('NearBody'),
+    far = a.getObjectByName('FarBody')
+  refreshSkin(near)
+  far.castShadow = false
+  far.visible = false
+  const gold = std(0xd59737, { roughness: 0.3, metalness: 0.4 })
+  const accessories = []
+  if ([2, 7, 9, 10].includes(id)) {
+    for (const side of [-1, 1]) {
+      const hoop = mesh(new T.TorusGeometry(0.018, 0.003, 5, 16), gold, a.getObjectByName('Head'))
+      hoop.position.set(side * 0.084, 0.025, 0)
+      accessories.push(hoop)
     }
-    a.traverse((o) => {
-      if (o.isMesh && o.name === 'char1') {
-        o.material = o.material.clone()
-        o.material.color.set(0xe2b599)
-        o.material.onBeforeCompile = (s) => {
-          s.vertexShader =
-            'varying float footY;\n' +
-            s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfootY=position.y;')
-          s.fragmentShader =
-            'varying float footY;\n' +
-            s.fragmentShader.replace(
-              '#include <map_fragment>',
-              '#include <map_fragment>\nif(footY<.115) diffuseColor.rgb=vec3(.009,.013,.018);',
-            )
-        }
-      }
-    })
-  } else mixer.update(rand(0, 4))
-  function animate(dt, speed, weapon = 0, pitch = 0, recoil = 0) {
-    let moving = abs(speed) > 0.1,
+    for (let i = 0; i < 3; i++) {
+      const bangle = mesh(new T.TorusGeometry(0.038, 0.0032, 5, 16), gold, a.getObjectByName('Hand_R'))
+      bangle.rotation.y = PI / 2
+      bangle.position.x = 0.013 + i * 0.009
+      accessories.push(bangle)
+    }
+  }
+  let elapsed = 0
+  function animate(dt, speed, full) {
+    const changed = full !== near.visible
+    far.visible = !(near.visible = full)
+    for (const obj of accessories) obj.visible = full
+    elapsed += dt
+    if (!full && !changed && elapsed < 1 / 12) return
+    dt = elapsed
+    elapsed = 0
+    const moving = abs(speed) > 0.1,
       run = clamp((abs(speed) - 1.85) / 2.2, 0, 1)
-    if (id) actions.idle.weight = moving ? 0 : 1
+    actions.idle.weight = moving ? 0 : 1
     actions.walk.weight = moving ? 1 - run : 0
     actions.run.weight = moving ? run : 0
     actions.walk.timeScale = moving ? clamp(abs(speed) / 1.72, 0.58, 1.55) : 0
     actions.run.timeScale = clamp(abs(speed) / 4.85, 0.84, 1.45)
-    if (!id && !moving) actions.walk.time = actions.walk.getClip().duration * 0.22
     mixer.update(dt)
-    if (!id) {
-      const get = (n) => a.getObjectByName(n)
-      if (!moving) {
-        for (let side of ['Left', 'Right']) {
-          let upper = get(side + 'Arm'),
-            fore = get(side + 'ForeArm'),
-            hand = get(side + 'Hand')
-          for (let bone of [upper, fore, hand])
-            bone.quaternion.copy(asset.scene.getObjectByName(bone.name).quaternion)
-        }
-      }
-      root.updateMatrixWorld(true)
-
-      if (!moving)
-        for (let side of ['Left', 'Right']) {
-          let q = get(side + 'Arm'),
-            down = V(side === 'Left' ? -0.13 : 0.13, -1, 0.085)
-              .normalize()
-              .applyQuaternion(root.quaternion)
-          let v = V(0, 1, 0).applyQuaternion(q.getWorldQuaternion(new T.Quaternion()))
-          q.quaternion.premultiply(
-            q.parent
-              .getWorldQuaternion(new T.Quaternion())
-              .invert()
-              .multiply(new T.Quaternion().setFromUnitVectors(v, down))
-              .multiply(q.parent.getWorldQuaternion(new T.Quaternion())),
-          )
-        }
-      item.g.visible = weapon > 0
-      if (weapon) {
-        let aim = V(0, sin(pitch + recoil), -cos(pitch + recoil)).applyQuaternion(root.quaternion)
-        function point(bone, v) {
-          let q = bone.getWorldQuaternion(new T.Quaternion()),
-            cur = V(0, 1, 0).applyQuaternion(q)
-          let delta = new T.Quaternion().setFromUnitVectors(cur, v.normalize())
-          bone.quaternion
-            .copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert())
-            .multiply(delta)
-            .multiply(q)
-          bone.updateMatrixWorld(true)
-        }
-        point(get('RightArm'), aim.clone().add(V(0, -0.22, 0)))
-        point(get('RightForeArm'), aim.clone().add(V(0, 0.18, 0)))
-        point(get('RightHand'), aim)
-        let grip = root.worldToLocal(get('RightHand').getWorldPosition(V()))
-        item.g.position.copy(grip).addScaledVector(V(0, sin(pitch), -cos(pitch)), 0.065)
-        item.g.rotation.x = pitch + recoil
-        item.clip.visible = weapon === 2
-        item.barrel.scale.y = weapon === 2 ? 1.85 : 1
-      }
-    }
   }
-  animate(0, 0)
   return { root, animate }
 }

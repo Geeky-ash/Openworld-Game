@@ -5,7 +5,8 @@ from pathlib import Path
 contents = [
     "Marine Drive.html", "README.md", "CREDITS.md",
     "assets/map.json", "assets/three-LICENSE.txt", "assets/barlow-OFL.txt",
-    "docs/download.svg",
+    "docs/download.svg", "assets/meshoptimizer-LICENSE.md",
+    *(path.as_posix() for path in sorted(Path("assets/motors").glob("*-license.txt"))),
     *(path.as_posix() for path in sorted(Path("docs/screenshots").glob("*.jpg"))),
 ]
 target = Path("Marine Drive - Offline.zip")

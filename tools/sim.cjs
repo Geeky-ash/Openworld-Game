@@ -29,6 +29,7 @@ const { chromium } = require('playwright'),
       const tap = (code) => {
         press(code)
         press(code, false)
+        if (code === 'KeyF') for (let i = 0; i < 300 && g.boarding; i++) frame(1 / 60)
       }
       let all = { gpu },
         dt = 1 / 60
@@ -97,7 +98,7 @@ const { chromium } = require('playwright'),
       let ammo = g.ammo[2]
       tap('KeyR')
       for (let i = 0; i < 110; i++) frame(dt)
-      all.shoot = { ammo, reload: g.ammo[2], cop: g.cop.visible, heat: g.heat }
+      all.shoot = { ammo, reload: g.ammo[2], cop: g.patrol.some((o) => o.visible), heat: g.heat }
       action('free')
       tap('KeyF')
       tap('Space')
@@ -132,7 +133,7 @@ const { chromium } = require('playwright'),
     assert.equal(data.winCount, 3)
     assert.equal(data.courier.result.win, true)
     assert.equal(data.range.win, true)
-    assert.ok(data.shoot.cop && data.shoot.ammo < 30 && data.shoot.reload === 30)
+    assert.ok(!data.shoot.cop && data.shoot.heat > 0 && data.shoot.ammo < 30 && data.shoot.reload === 30)
     assert.ok(data.walk.peak > 0.5 && data.walk.s > 1593)
     await p.waitForSelector('.result', { timeout: 12000 })
     await p.evaluate(() => {
