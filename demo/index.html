@@ -63,6 +63,25 @@
       padding: 10px 22px;
       transform: skew(-6deg);
     }
+    .player {
+      position: relative;
+    }
+    .player button {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #69fff8;
+      color: #080921;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 32px #08092190;
+      font:
+        clamp(16px, 3vw, 26px) Speed,
+        sans-serif;
+      padding: 14px 25px;
+      white-space: nowrap;
+    }
     video {
       display: block;
       width: 100%;
@@ -87,14 +106,36 @@
       <h1>MIDNIGHT <em>RUSH</em></h1>
       <a href="../">PLAY GAME ↗</a>
     </header>
-    <video
-      controls
-      playsinline
-      preload="metadata"
-      poster="cover.jpg"
-      aria-label="Midnight Rush full gameplay run"
-      src="midnight-rush.mp4"
-    ></video>
+    <div class="player">
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        poster="cover.jpg"
+        aria-label="Midnight Rush full gameplay run"
+        src="midnight-rush.mp4"
+      ></video>
+      <button>▶ PLAY DEMO</button>
+    </div>
+    <script>
+      const demo = document.querySelector("video");
+      const play = document.querySelector("button");
+      play.onclick = () =>
+        demo.play().catch(() => {
+          play.textContent = "▶ RETRY";
+        });
+      demo.onplay = () => {
+        play.hidden = true;
+      };
+      demo.onpause = () => {
+        play.hidden = false;
+        play.textContent = "▶ RESUME";
+      };
+      demo.onended = () => {
+        play.hidden = false;
+        play.textContent = "▶ REPLAY";
+      };
+    </script>
     <footer>
       Marine Drive · Full gameplay run with automated steering<a
         href="midnight-rush.mp4"
